@@ -1,7 +1,7 @@
 # 现状 · 作品集获奖与延展作品（all-other-projects）
 
 > **开工先读这一页**，它是现状的唯一入口。收工推 `main` 时在同一个提交里覆盖更新本页（写现状、下一步、待确认，不追加流水）。
-> _Updated: 2026-12-02 · 窗口 20261202-3（作者拍板获奖产品部分合为 1 页，全延展模块收束为黄金 2 页：P01 获奖产品精选 + P02 视觉传达精选；已完成 `BioNest Pillow` 暖白画廊级 Nano Banana 主图入库 `assets/bionest_pillow/hero_pillow_nb.png`，`BI-VOLADOR` 与 `FogLeaf BioHub` 因 `gemini-3.1-flash-image` 4 小时配额上限暂待配额恢复或作者外部出图回传，可先出单页低保真构图拍板）_
+> _Updated: 2026-12-02 · 窗口 20261202-3（完成纯程序化 3D 隐式极小曲面流场 `BioNest Pillow` 建模与 Blender Cycles 暖白棚拍入库 `assets/bionest_pillow/hero_pillow_procedural.png`；锁定作者 Nano Banana 2.1 生成的 `BI-VOLADOR` 与 `FogLeaf BioHub` 胜出大片入库并清理 `docs/` 临时大文件；已产出单页「获奖产品精选」低保真构图 `out/lofi/P01_获奖产品精选_lofi.png` 待作者拍板进高保真）_
 
 ## 1. 四个作品集仓库总览
 - **主项目一 · 慢牛 Milo**（`gymlog`）：20 页，暂定稿收官
@@ -12,23 +12,27 @@
 ## 2. 作者最新硬偏好（全模块通用）
 - **极简文字**：能用画面与视觉层次讲清就不堆说明字，删掉多余页脚与重复标题。
 - **严禁使用括号**：全页文案不得出现中英文括号 `()` `（）` `[]` `【】`。
-- **高密度收束**：获奖工业产品 3 项合为 1 页（暖白画廊底 `#F6F5F2`），视觉传达 4 项合为 1 页（深炭黑 `#0E0F12`）。
+- **结构零失真**：3D 晶格枕头采用真三维隐式极小曲面流场程序化生成（边缘 0 拉伸 + 头窝至两翼疏密呼吸渐变），杜绝 AI 晶格乱纹。
 
 ## 3. 当前进度
-- [x] 全量素材精选压轻入库 `assets/`（`bionest_pillow`、`bi_volador`、`fogleaf_biohub`、`visual_communication`）
-- [x] 视觉传达合并收束单页 `out/figma/P03_视觉传达精选.svg`（作者已确认先定当前版本，后续随终版编号顺位整理为 P02 或保留；0 错误 0 警告、零括号；打包在 `out/zip/all-other-projects-figma-SVG.zip`）
-- [x] `BioNest Pillow` Nano Banana 暖白画廊棚拍主图已生成并验真入库 `assets/bionest_pillow/hero_pillow_nb.png`（轮廓与四瓣晶格 100% 忠实原模型）
-- [ ] `BI-VOLADOR` 与 `FogLeaf BioHub` 两张 Nano Banana 升维主图（当前账号 `gemini-3.1-flash-image` 触 4 小时配额上限，等待恢复或作者用 `docs/optimization-plan-and-prompts.md` Prompt 02/03 外部生成回传）
-- [ ] 单页「获奖产品精选」低保真构图方案（`out/lofi/`）拍板 → 高保真 Figma 安全 SVG → 全量自检与 2 页打包交付
+- [x] **视觉传达单页** `out/figma/P03_视觉传达精选.svg`（作者已暂定，最终全量交付时顺位重命名为 `P02_视觉传达精选.svg`；0 错误 0 警告、零括号）
+- [x] **三大获奖项目主图全部定版入库**：
+  - `assets/bionest_pillow/hero_pillow_procedural.png`（纯程序化 539.8 万面三维 `I-WP` 极小曲面流场 + Blender 4.0 Cycles 暖白棚拍，脚本 `scripts/gen_bionest_tpms.py` + `scripts/render_bionest_tpms.py`）
+  - `assets/bi_volador/hero_bivolador_nb.png`（锁定作者 2.1 `9_30AM` 弧形吊轨连岸+水翼破浪大片）
+  - `assets/fogleaf_biohub/hero_fogleaf_nb.png`（锁定作者 2.1 `9_35AM` 3:2 晨雾露珠+真鸣禽饮水大片）
+  - 已清理 `docs/` 里的临时上传 JPG 与 17 MB 重复 zip
+- [x] **单页「获奖产品精选」低保真构图已产出**：`out/lofi/P01_获奖产品精选_lofi.svg` / `out/lofi/P01_获奖产品精选_lofi.png`
+- [ ] 作者拍板 3D 枕头成品与 P01 低保真构图，并补充缺失的获奖事实口径
+- [ ] 生成高保真 `out/figma/P01_获奖产品精选.svg`，整理 `P02_视觉传达精选.svg`，全量 `svg_lint.py` + `render_preview.py` + `pack_figma.py` 交付验收
 
 ## 4. 待作者确认项
-1. **单页「获奖产品精选」推进方式**：是否先用已完成的 `BioNest` 新主图 + 另外两项现有高清图先出低保真构图拍板，同时等生图配额恢复（或外部生成回传 `BI-VOLADOR` / `FogLeaf` 两张主图）再无缝替换？
-2. **事实口径补齐**（未确认项不编造）：
-   - `BioNest Pillow`：红点准确组别（`Design Concept` / `Product Design`）、获奖年份、分工，以及是否有官方 Red Dot Winner 徽标原图。
+1. **纯程序化 3D 枕头成品与 P01 低保真构图拍板**：确认是否直接进高保真（以及高保真阶段是否需要顺手拉一版更大采样 1600×900 枕头渲染或导出 `.obj` 留档）。
+2. **事实口径补齐**（未确认项绝不编造）：
+   - `BioNest Pillow`：红点具体组别（`Design Concept` / `Product Design`）、获奖年份、分工，以及是否有红点官方 Winner 徽标原图。
    - `BI-VOLADOR` 与 `FogLeaf BioHub`：各自获奖年份、大工赛赛区（国赛/省赛）、分工。
 
 ## 5. 文档、素材与脚本索引
 - 规则与方案：`GEMINI.md`、`HANDOFF.md`、`docs/project-facts.md`、`docs/optimization-plan-and-prompts.md`、`docs/style-anchor.md`
-- 已入库素材：`assets/bionest_pillow/`（含新 `hero_pillow_nb.png`）、`assets/bi_volador/`、`assets/fogleaf_biohub/`、`assets/visual_communication/`
-- 生成脚本：`scripts/gen_p03_visuals.py`
+- 3D 建模与渲染脚本：`scripts/gen_bionest_tpms.py`、`scripts/render_bionest_tpms.py`
+- 页面生成脚本：`scripts/gen_p01_lofi.py`、`scripts/gen_p03_visuals.py`
 - 工具脚本：`scripts/svg_lint.py`、`scripts/render_preview.py`、`scripts/pack_figma.py`、`scripts/figma_text.py`
