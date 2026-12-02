@@ -1,7 +1,7 @@
 # 现状 · 作品集获奖与延展作品（all-other-projects）
 
 > **开工先读这一页**，它是现状的唯一入口。收工推 `main` 时在同一个提交里覆盖更新本页（写现状、下一步、待确认，不追加流水）。
-> _Updated: 2026-12-02 · 窗口 20261202-3（完成纯程序化 3D 隐式极小曲面流场 `BioNest Pillow` 建模与 Blender Cycles 暖白棚拍入库 `assets/bionest_pillow/hero_pillow_procedural.png`；锁定作者 Nano Banana 2.1 生成的 `BI-VOLADOR` 与 `FogLeaf BioHub` 胜出大片入库并清理 `docs/` 临时大文件；已产出单页「获奖产品精选」低保真构图 `out/lofi/P01_获奖产品精选_lofi.png` 待作者拍板进高保真）_
+> _Updated: 2026-12-02 · 窗口 20261202-3（升级完成双层复合纯程序化 3D `BioNest Pillow`：最外层 QuadriFlow 曲率流线全封闭四瓣四叶草表皮 + 内部 3D `I-WP` 极小曲面填充核，彻底消除布尔断裂与边缘拉伸并与实拍 SLA 切片 100% 同构；刷新 `assets/bionest_pillow/hero_pillow_procedural.png` 与 `out/lofi/P01_获奖产品精选_lofi.png` 待作者拍板进高保真）_
 
 ## 1. 四个作品集仓库总览
 - **主项目一 · 慢牛 Milo**（`gymlog`）：20 页，暂定稿收官
@@ -12,12 +12,12 @@
 ## 2. 作者最新硬偏好（全模块通用）
 - **极简文字**：能用画面与视觉层次讲清就不堆说明字，删掉多余页脚与重复标题。
 - **严禁使用括号**：全页文案不得出现中英文括号 `()` `（）` `[]` `【】`。
-- **结构零失真**：3D 晶格枕头采用真三维隐式极小曲面流场程序化生成（边缘 0 拉伸 + 头窝至两翼疏密呼吸渐变），杜绝 AI 晶格乱纹。
+- **结构零失真**：3D 晶格枕头采用「QuadriFlow 曲率流线全封闭四瓣四叶草表皮 + 3D `I-WP` 极小曲面内填充」双层复合架构，杜绝布尔断口、边缘拉伸与 AI 晶格乱纹。
 
 ## 3. 当前进度
 - [x] **视觉传达单页** `out/figma/P03_视觉传达精选.svg`（作者已暂定，最终全量交付时顺位重命名为 `P02_视觉传达精选.svg`；0 错误 0 警告、零括号）
 - [x] **三大获奖项目主图全部定版入库**：
-  - `assets/bionest_pillow/hero_pillow_procedural.png`（纯程序化 539.8 万面三维 `I-WP` 极小曲面流场 + Blender 4.0 Cycles 暖白棚拍，脚本 `scripts/gen_bionest_tpms.py` + `scripts/render_bionest_tpms.py`）
+  - `assets/bionest_pillow/hero_pillow_procedural.png`（双层复合 3D：QuadriFlow 曲率流线全封闭四瓣表皮 + 缩进 2.4 mm 3D `I-WP` 极小曲面内芯，Blender 4.0 Cycles 暖白棚拍，脚本 `scripts/gen_bionest_hybrid.py` + `scripts/render_bionest_hybrid.py`）
   - `assets/bi_volador/hero_bivolador_nb.png`（锁定作者 2.1 `9_30AM` 弧形吊轨连岸+水翼破浪大片）
   - `assets/fogleaf_biohub/hero_fogleaf_nb.png`（锁定作者 2.1 `9_35AM` 3:2 晨雾露珠+真鸣禽饮水大片）
   - 已清理 `docs/` 里的临时上传 JPG 与 17 MB 重复 zip
