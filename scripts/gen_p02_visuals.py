@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""生成 P03 · 视觉传达精选（单页收束：3 张概念海报 + 书籍装帧双景与封面封底引导线）。
+"""生成 P02 · 视觉传达精选（单页收束：3 张概念海报 + 书籍装帧双景与封面封底引导线）。
 
 严格对齐作者 2026-12-02 反馈：
-- 概念海报与书籍装帧合并为单页（全延展模块收束为 3 页）
+- 概念海报与书籍装帧合并为单页（全延展模块收束为 2 页）
 - 书籍用 2 张高清晰度暗炭展台实拍（封面+封底同框 + 4x 锐利摊开内容跨页）同时呈现封面、封底与清晰内容页
 - 不再单拎 8 组形象栏，改用极细建筑引导线直接在封面与封底上指明负形剪影与衍生形象
 - 极简文字、零括号、零卡片框、100% Figma 安全 SVG
@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets" / "visual_communication"
 OUT_FIGMA = ROOT / "out" / "figma"
-OUT_IMG = ROOT / "out" / "img" / "P03_视觉传达精选"
+OUT_IMG = ROOT / "out" / "img" / "P02_视觉传达精选"
 OUT_PREVIEW = ROOT / "out" / "preview"
 
 
@@ -363,7 +363,7 @@ def build_svg() -> Path:
         "",
     ]
 
-    svg_path = OUT_FIGMA / "P03_视觉传达精选.svg"
+    svg_path = OUT_FIGMA / "P02_视觉传达精选.svg"
     svg_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"已生成：{svg_path} ({svg_path.stat().st_size / (1024 * 1024):.2f} MB)")
     return svg_path
