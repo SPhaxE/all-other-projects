@@ -1,0 +1,43 @@
+# 系统与缓存
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+*.log
+.tmp/
+
+# 【本地素材投放区 raw/】默认不入库，避免几百 MB 的 PSD / AI / PPTX / 渲染大图撑爆仓库或触发 GitHub 100 MB 限制
+# 本地 Agent 直接读取 raw/ 下的本地文件，挑选并处理后把实际用到的轻量图片放进 assets/ 入库
+raw/*/*
+!raw/**/README.md
+!raw/**/*.md
+!raw/**/*.txt
+!raw/**/.gitkeep
+
+# 脚本自动拆出的全量中间原图（同样只保留本地工作用，不入库；挑中的图放进 assets/<项目>/）
+assets/extracted/
+
+# 打包给作者拖入 Figma 的 zip（本地按需重打，不入库）
+out/zip/*.zip
+out/zip/*.pdf
+
+# 3D 工程文件与常见超大工程包兜底忽略
+*.3dm
+*.bip
+*.ksp
+*.blend
+*.c4d
+*.fbx
+*.obj
+*.stl
+*.step
+*.stp
+*.psd
+*.psb
+*.ai
+*.indd
+*.key
