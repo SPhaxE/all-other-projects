@@ -1,67 +1,55 @@
 # 临时交接 · 作品集获奖与延展作品（all-other-projects）
 
-> **只在窗口做到一半、要交给下一个窗口 / 本地 Agent 时才写**；做完后重置为「无待交接」。
-> _Updated: 2026-12-02 · 窗口 20261202-1_
+> **只在窗口做到一半、要交给下一个窗口 / 云端 Agent 时才写**；全部页面验收定稿后重置为「无待交接」。
+> _Updated: 2026-12-02 · 窗口 20261202-2_
 
-## 当前状态：有待交接（云端窗口 20261202-1 → 本地 Agent 开工）
+## 当前状态：有待交接（本地窗口 20261202-2 → 云端托管窗口接力）
 
 ### 在做什么
-作者已完成三套主项目（慢牛 Milo 20 页、食律 15 页、莫停泊 17 页，共 52 页），现新建本仓库 `SPhaxE/all-other-projects`，准备在本地把 **4 个获奖项目 + 个人视觉传达作业** 的原始素材放入 `raw/`，由**本地 Agent 读取仓库与本地素材直接开工**，产出可一比一拖入 Figma 的 1920×1080 作品集页面。
+作者已完成三套主项目（慢牛 Milo 20p、食律 15p、莫停泊 17p，共 52 页），本仓库承接末尾**获奖与延展模块（4 页收束，暂不管 Mix&Match 收纳盒）**：
+- **P01**：`BioNest Pillow`（红点 Winner，暖白画廊底 `#F6F5F2`）——**待云端制作**
+- **P02**：`BI-VOLADOR`（未来设计师 NCDA 全国二等奖）× `FogLeaf BioHub`（大工赛三等奖）（暖白画廊底 `#F6F5F2`）——**待云端制作**
+- **P03**：`视觉传达 · 概念海报展墙`（深炭黑 `#0E0F12`）——**本地已完成高保真 SVG + 预览**
+- **P04**：`视觉传达 · 书籍装帧全景`（深炭黑 `#0E0F12`）——**本地已完成高保真 SVG + 预览**
 
 ### 做到哪了
-- 已完成并推上 `main`：
-  - 仓库规则（`GEMINI.md` / `CLAUDE.md` / `AGENTS.md`）、子代理定义（`.gemini/`）、共享规范（`docs/portfolio-manual-2026-10-17.md`、`docs/writing-rules-no-ai-tone.md`）、视觉锚点（`docs/style-anchor.md`）与事实登记模板（`docs/project-facts.md`）已全部配置完毕。
-  - 本地素材投放区 `raw/01_*` ～ `raw/05_*` 已建好且已在 `.gitignore` 忽略二进制大文件。
-  - 五个跨平台工具脚本已就绪并通过基础自检：`scripts/inspect_raw.py`、`scripts/svg_lint.py`、`scripts/render_preview.py`、`scripts/pack_figma.py`、`scripts/figma_text.py`。
-- 待作者在本地操作：将原始素材复制到 `raw/` 对应子目录。
+1. **本地大素材已拆图精选并全部压轻入库 `assets/`（云端无需 `raw/` 或本地 `.ai` 文件即可直接继续）**：
+   - `assets/bionest_pillow/`（14 个文件）：棚拍主图轮廓参考 `hero_pillow_studio.png`、晶格微距 `macro_lattice.png`、**真实现场照（严禁 AI 重绘）** `baby_sleeping_real.png` 与 `sla_prototype_hand.png`、3D 打印过程 `3d_printer_process.png`、按压/水洗/透气/枕套 4 场景图、透明 Logo `logo_bionest.png`、以及 4 张原展板 JPG 速查 `ref_board_01~04.jpg`。
+   - `assets/bi_volador/`（8 个文件）：透明底 3D 渲染模型 `model_hydrofoil_alpha.png`、`model_monorail_alpha.png`、`model_angle_alpha.png`、水陆过渡槽 `scene_transition.png`、海景客舱 `scene_interior.png`、海湾全景 `scene_bay_overview.png`、原展板速查 `ref_board_main.jpg` & `ref_board_dual_scene.jpg`。
+   - `assets/fogleaf_biohub/`（5 个文件）：树枝悬挂+小鸟场景 `hero_hanging_bird.png`、地面+流浪猫 `scene_ground_cat.png`、多肉集雾叶片透明特写 `detail_blades_alpha.png`、底座摄像头透明特写 `detail_base_camera_alpha.png`、原展板速查 `ref_board_fogleaf.jpg`。
+   - `assets/visual_communication/`（12 个文件）：精修完毕的 `poster_getout.png`（已无损修 `PRODUCED`/`WELCOME.”`）、`poster_dune.png`、`poster_arrival.png`；3 套暗炭展台 3D 书籍摄影 `book_3d_mockup.png`（已透视替换为锐利真实中文字）、`book_3d_back_obi.png`、`book_3d_toc.png`；护封全展开 `book_jacket_unfold.png`、正文与章节平面 `book_body_flat.png`、`book_ch1_flat.png`；无损提取的 8 组负形符号条 `book_motifs_strip.png`；另留备选 `alt_poster_truman.jpg`、`alt_poster_1984.png`。
+2. **视觉传达两页成品已生成、自检全绿并目视验收**：
+   - `scripts/gen_p03_posters.py` → `out/figma/P03_视觉传达_概念海报.svg` + `out/preview/P03_视觉传达_概念海报.png`
+   - `scripts/gen_p04_book.py` → `out/figma/P04_视觉传达_书籍装帧.svg` + `out/preview/P04_视觉传达_书籍装帧.png`
+   - `python3 scripts/svg_lint.py out/figma` 两页均 **0 错误 0 警告通过**。
+3. **优化总方案与完整 Nano Banana 提示词工程已就绪**：见 [`docs/optimization-plan-and-prompts.md`](docs/optimization-plan-and-prompts.md)（其中 Prompt 01 / 02 / 03 直接对应下一阶段 P01 / P02，参考图路径请对应改指 `assets/` 下的入库文件）。
 
-### 本地 Agent 接手第一步（按顺序照做）
-1. **定窗口号**：按 `GEMINI.md` 规则取新窗口号（查当天 git log，设 `git config user.name <窗口号>`）。
-2. **盘点本地素材**：运行
-   ```bash
-   python3 scripts/inspect_raw.py -o docs/asset-inventory.md
-   ```
-   查看 `raw/` 下每个项目的无字原图分辨率、透明通道、PPTX/PSD/PDF 源文件内容。如果原图嵌在 `.pptx` / `.pdf` / `.psd` 里，运行：
-   ```bash
-   python3 scripts/inspect_raw.py --extract
-   ```
-   把无损内嵌图拆到 `assets/extracted/` 查看筛选。
-3. **补全事实表并向作者确认**：结合从展板/PPTX/证书读到的真实文字，填写 [`docs/project-facts.md`](docs/project-facts.md)，把读不到或有歧义的点（尤其 `BioNest Pillow` 是否含软硬交互、奖项准确年份/等级、「积水/集水」「上图杯」准确名称、个人分工）一次性列出来向作者确认，**不臆造任何奖项或职责**。
-4. **共同拍板页数与节奏**：
-   - **默认推荐（互联网 C 端交互 / UX 校招常规版）**：严格控制增量在 **2–3 页**（不把总作品集撑破 60 页）：
-     - P01：`BioNest Pillow` — 红点 Winner 单页 Hero 高光展板（强视觉主图 + Red Dot 官方标 + 核心问题与体验/交互亮点 + 角色年份）
-     - P02：其他获奖作品集锦（`BI-VOLADOR` 水陆轻轨 + 仿生积水/集水设备 + `Mix&Match` 模块化厨房收纳盒，每项 1 张最强渲染图 + 奖项 + 1 句核心设计点）
-     - P03（可选，视素材质量定）：个人视觉传达精选（精选 2–4 件最顶作品，宁缺毋滥；若件数少也可与获奖延展统筹布局）
-     - 附带：建议作者在合集总封面 / 目录页前置亮出「Red Dot Winner」，避免红点背书只藏在 50 多页之后。
-   - **岗位定制变体（按需）**：若作者需要投智能硬件 / IoT / 大健康 / 车企岗，且 `BioNest Pillow` 或 `BI-VOLADOR` 有充分的软硬交互/体验逻辑，可额外做 2–3 页精讲版（单放变体目录，投递时替换精简主项目）。
-5. **低保真先行 → 高保真出图**：
-   - 先做带**真实草稿文案**的低保真版式草图（输出到 `out/lofi/`）发作者看图拍板。
-   - 拍板后挑选要上版的轻量精修原图（预烘焙投影/透明通道的 PNG）放进 `assets/<项目名>/` 入库，写 Python/Node 生成脚本产出 `out/figma/*.svg` 与 `out/img/<页名>/*.png`。
-6. **自检、预览与打包**：
-   ```bash
-   python3 scripts/svg_lint.py out/figma
-   python3 scripts/render_preview.py
-   python3 scripts/pack_figma.py
-   ```
-   先让作者拖单页进 Figma 导出 1× PNG 做逐像素验收，无误后再批量导入；全部完成后在推 `main` 的同一提交里更新 `STATUS.md` 并把本页重置为「无待交接」。
+### 云端 Agent 接手第一步（按顺序照做）
+1. **定新窗口号**：按 `GEMINI.md` 取新窗口号，更新 `git config user.name`。
+2. **先等/问作者确认 3 件事**（边聊边开工，不阻塞可先试跑 P01/P02 的 Nano Banana 主图）：
+   - 对 `out/preview/P03_视觉传达_概念海报.png` 和 `out/preview/P04_视觉传达_书籍装帧.png` 的修改意见（含书籍标题口径「走向未来」vs「走向世界」，以及作者首导单页进 Figma 的像素比对结果）。
+   - `BioNest Pillow` 的红点准确组别（`Design Concept` / `Product Design`）、获奖年份、分工，以及官方 Red Dot Winner 徽标原图（若作者有）。
+   - `BI-VOLADOR`（NCDA 二等奖）与 `FogLeaf BioHub`（大工赛三等奖，国赛/省赛？）的准确获奖年份与分工。
+3. **为 P01 & P02 执行 Nano Banana 主图升维（img2img 严格锁定原模型几何与 CMF）**：
+   - **P-01 `BioNest Pillow` 暖白棚拍主图**：参考 `assets/bionest_pillow/hero_pillow_studio.png` + `macro_lattice.png`（Prompt 见 `docs/optimization-plan-and-prompts.md` Prompt 01），出图存入 `assets/bionest_pillow/hero_pillow_nb.png`。
+   - **P-02 `BI-VOLADOR` 水陆同框电影级主图**：参考 `assets/bi_volador/model_hydrofoil_alpha.png` + `model_monorail_alpha.png`（Prompt 02，**务必消除原展板车头镜像反字 `RODAJOV-IB`**），存入 `assets/bi_volador/hero_bivolador_nb.png`。
+   - **P-03 `FogLeaf BioHub` 清晨薄雾微距主图**：参考 `assets/fogleaf_biohub/hero_hanging_bird.png` + `detail_blades_alpha.png` + `detail_base_camera_alpha.png`（Prompt 03，突出叶片冷凝水珠与真实鸣禽），存入 `assets/fogleaf_biohub/hero_fogleaf_nb.png`。
+4. **低保真先行 → 高保真生成 P01 & P02**：
+   - 先出带真实草稿文案的 P01 / P02 低保真版式给作者拍板（记住作者最新审美要求：**少堆大段解释文字、页面本身也要有强烈设计感与留白呼吸感，彻底去掉竞赛展板与 PPT 卡片框感**）。
+   - 写 `scripts/gen_p01_bionest.py` & `scripts/gen_p02_awards.py`，产出 `out/figma/P01_BioNest_红点高光.svg` & `out/figma/P02_跨界获奖双星.svg`。
+   - 全量跑 `python3 scripts/svg_lint.py out/figma` → 渲染 `out/preview/` 目视检查 → `python3 scripts/pack_figma.py` 打扁平 SVG 包 → 作者首导单页像素验收无误后更新 `STATUS.md` 并重置本页为「无待交接」。
 
-### 坑和判断
-- **绝不直接照搬工业设计竞赛展板文案**：展板偏造型/结构/材料黑话，必须按 HR 视角与 `docs/writing-rules-no-ai-tone.md` 改写为「问题 → 体验/交互解法 → 获奖结果」，每页给 HR 的重点不超过 3 个。
-- **不放个人姓名与联系方式**：按作者 2026-10-19 决定，项目内页不放个人信息（仅留给独立总封面）。
-- **字体与 Figma 兼容**：优先用 `Noto Sans SC`（Figma 无基线偏移）；若用 `Noto Serif SC` 粗体需套用基线补偿 `y -= 0.166 * fs - 1.26` 并在首导时单页验收；严禁 `<tspan>` 混排、`<filter>`、`<mask>`、`<image opacity>`；徽标 Logo 严禁拉伸。
-- **Git 体积防爆**：原始大文件只留在本地 `raw/` 与 `assets/extracted/`（已 `.gitignore`），只把最终上版用的压缩/裁剪后透明 PNG 放进 `assets/<项目名>/` 入库。
+### 坑和判断（务必牢记，少走弯路）
+- **不要再调用 Figma MCP**：作者的 Figma Starter 套餐月度 MCP 额度已在本次导出时耗尽，所需原图均已本地提取并入库 `assets/`，后续完全在仓库内闭环工作即可。
+- **严禁 AI 重绘清单**：`assets/bionest_pillow/baby_sleeping_real.png`（婴儿安睡实景）与 `assets/bionest_pillow/sla_prototype_hand.png`（手持光固化 3D 打印样片实拍）绝对不要用 Nano Banana 重绘，只做白平衡/裁切统一，保住真实落地可信度；所有页面中英文文字与 Red Dot 官方标全部由 SVG 脚本精确排版，绝不交给 AI 生字。
+- **作者视觉传达偏好（已确认）**：
+  - 极简文案、页面本身具备强烈平面/展览设计感（参考已定型的 P03 / P04 极简展览风格，零长段说明、零 01/02/03 汇报要点框）。
+  - 书籍装帧核心巧思是封面/封底「视觉传达」四字外剪影负形衍生 8 组全局物件形象，已完整展现在 P04。
+  - 作者明确更喜欢《Get Out》胜过《楚门的世界》，P03 已以精修无错字的《Get Out》16:9 为头号主视觉。
+- **字体宽度防碰撞**：`Barlow Condensed` 在未装该字体的无头浏览器里会回退成普通宽体无衬线，导致英文大标变宽撞击右侧；请尽量用短词（如 `POSTERS`、`BOOK`）或预留充足右边距。
+- **渲染器兼容**：本机未装 Playwright，`gen_p03_posters.py` / `gen_p04_book.py` 使用 macOS Chrome headless 渲染预览；云端若装有 Playwright 可直接跑 `scripts/render_preview.py`，或自动回退 Chromium headless。
 
 ### 怎么验证
-- `python3 scripts/svg_lint.py out/figma` 退出码为 0（0 错误，警告逐条确认）。
-- `python3 scripts/render_preview.py` 输出 `out/preview/*.png` 与 `out/preview/总览.jpg`，逐页肉眼检查对齐、留白、无截断、无重叠。
-- 作者拖首张新版式 SVG 进 Figma 导出 1× PNG，与 `out/preview/` 像素比对一致。
-
----
-
-## 写交接时用这个模板（完成本阶段后重置为「无待交接」）
-
-```markdown
-## 当前状态：无待交接
-
-当前没有做到一半的任务。现状、下一步与待确认事项均在 `STATUS.md`。
-```
+- `python3 scripts/svg_lint.py out/figma` 全部页面退出码为 0（0 错误，无 AI 味警告）。
+- 所有 `out/preview/P01~P04*.png` 逐页肉眼检查无重叠、无裁切、无文字撞线、无 AI 糊字。
+- `python3 scripts/pack_figma.py` 输出单包原始 ≤ 13.5 MB 的扁平 SVG zip；作者拖单页进 Figma 导出 1× PNG 逐像素比对无偏差。
