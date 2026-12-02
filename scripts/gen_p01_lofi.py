@@ -17,7 +17,16 @@ ASSETS = ROOT / "assets"
 OUT_LOFI = ROOT / "out" / "lofi"
 
 
-def thumb_b64(src: Path, tw: int, th: int, bg_rgb: tuple[int, int, int] = (246, 245, 242), contain: bool = False) -> str:
+def thumb_b64(
+    src: Path,
+    tw: int,
+    th: int,
+    bg_rgb: tuple[int, int, int] = (246, 245, 242),
+    contain: bool = False,
+    feather: bool = False,
+) -> str:
+    import numpy as np
+
     im = Image.open(src).convert("RGBA")
     if contain:
         im.thumbnail((tw, th), Image.Resampling.LANCZOS)
@@ -40,6 +49,16 @@ def thumb_b64(src: Path, tw: int, th: int, bg_rgb: tuple[int, int, int] = (246, 
         canvas = Image.new("RGBA", (tw, th), (*bg_rgb, 255))
         canvas.alpha_composite(im)
         im = canvas
+    if feather:
+        arr = np.array(im.convert("RGB"), dtype=np.float32)
+        yy, xx = np.mgrid[0:th, 0:tw].astype(np.float32)
+        fx, fy = tw * 0.06, th * 0.08
+        ax = np.clip(np.minimum(xx / fx, (tw - 1.0 - xx) / fx), 0.0, 1.0)
+        ay = np.clip(np.minimum(yy / fy, (th - 1.0 - yy) / fy), 0.0, 1.0)
+        a = (ax * ax * (3.0 - 2.0 * ax)) * (ay * ay * (3.0 - 2.0 * ay))
+        bg = np.array(bg_rgb, dtype=np.float32)[None, None, :]
+        arr = arr * a[:, :, None] + bg * (1.0 - a[:, :, None])
+        im = Image.fromarray(np.clip(arr, 0, 255).round().astype(np.uint8), mode="RGB")
     tmp = OUT_LOFI / f".tmp_{src.stem}_{tw}x{th}.png"
     im.convert("RGB").save(tmp, optimize=True)
     uri = "data:image/png;base64," + base64.b64encode(tmp.read_bytes()).decode("ascii")
@@ -55,7 +74,7 @@ def text_el(x: float, y: float, s: str, size: int = 16, weight: int = 400, fill:
 def build_lofi() -> Path:
     OUT_LOFI.mkdir(parents=True, exist_ok=True)
 
-    bn_hero = thumb_b64(ASSETS / "bionest_pillow" / "hero_pillow_procedural.png", 860, 460)
+    bn_hero = thumb_b64(ASSETS / "bionest_pillow" / "hero_pillow_procedural.png", 860, 460, feather=True)
     bn_baby = thumb_b64(ASSETS / "bionest_pillow" / "baby_sleeping_real.png", 434, 286)
     bn_sla = thumb_b64(ASSETS / "bionest_pillow" / "sla_prototype_hand.png", 434, 286, bg_rgb=(236, 233, 226), contain=True)
 

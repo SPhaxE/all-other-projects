@@ -89,8 +89,8 @@ def build_inner_tpms_core(nx: int = 380, ny: int = 244, nz: int = 98) -> Path:
     X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
 
     sdf_pillow = eval_pillow_sdf(X, Y, Z)
-    # 缩进 2.4 mm（绝不穿出最外层四瓣四叶草完整表皮，紧贴表皮内侧构成丰满深邃的立体内填充！）
-    sdf_core_env = sdf_pillow + np.float32(0.0024)
+    # 缩进 2.0 mm 紧贴更细腻的最外层四瓣表皮，构成深邃通透的立体内填充
+    sdf_core_env = sdf_pillow + np.float32(0.0020)
 
     # 同样带云豆形微笑弯曲与头窝呼吸流场，让内填充与外四瓣表皮和谐共生
     Rx = np.float32(0.174)
@@ -102,7 +102,7 @@ def build_inner_tpms_core(nx: int = 380, ny: int = 244, nz: int = 98) -> Path:
     r_rad2 = (X / np.float32(0.145)) ** 2 + (y_flow / np.float32(0.095)) ** 2
     breath = np.float32(1.18) - np.float32(0.28) * np.tanh(np.float32(0.9) * r_rad2)
 
-    base_k = np.float32(2.0 * np.pi / 0.0124)
+    base_k = np.float32(2.0 * np.pi / 0.0108)
     u0 = X * base_k * breath
     v0 = y_flow * base_k * breath
     c45 = np.float32(0.70710678)
@@ -115,10 +115,10 @@ def build_inner_tpms_core(nx: int = 380, ny: int = 244, nz: int = 98) -> Path:
         np.float32(2.0) * cU * cU + np.float32(2.0) * cV * cV + np.float32(2.0) * cW * cW - np.float32(3.0)
     )
 
-    # 纤细通透的内芯骨架（为外层四瓣花留出绝美幽深立体纵深）
-    t_iso = np.float32(1.38) + np.float32(0.26) * cradle_field
-    sdf_lat = (t_iso - g_iwp) * np.float32(0.0018)
-    sdf_final = smax(sdf_core_env, sdf_lat, k=0.0018)
+    # 纤细通透的内芯骨架（与更细腻的外层四瓣花比例协调）
+    t_iso = np.float32(1.42) + np.float32(0.26) * cradle_field
+    sdf_lat = (t_iso - g_iwp) * np.float32(0.0017)
+    sdf_final = smax(sdf_core_env, sdf_lat, k=0.0016)
 
     # Also extract clean solid shell for QuadriFlow remeshing in one shot!
     shell_v, shell_f, _, _ = marching_cubes(sdf_pillow[::2, ::2, ::2], level=0.0, spacing=(dx * 2, dy * 2, dz * 2))
@@ -148,19 +148,13 @@ def build_inner_tpms_core(nx: int = 380, ny: int = 244, nz: int = 98) -> Path:
 
 
 def build_clover_unit_polylines() -> tuple[list[np.ndarray], np.ndarray]:
-    """作者原创「四瓣圆环四叶草单胞」（D4 全 8 重正方形对称，任意相邻旋转方向 100% 无缝严密对接！）。
-
-    返回:
-      - polylines: 每条曲线为 (K, 2) UV 点序列 in [0, 1]^2
-      - joint_uvs: 需要放柔和光滑熔接微球的节点 UV 坐标，消除任何管段折角感
-    """
+    """作者原创「四瓣圆环四叶草单胞」（D4 全 8 重正方形对称，任意相邻旋转方向 100% 无缝严密对接！）。"""
     curves: list[np.ndarray] = []
-    # Exact symmetry: petal centers at (0.27, 0.27) etc., strictly symmetric under 90-deg rotations & flips!
     c0, c1 = 0.27, 0.73
     centers = [(c0, c0), (c1, c0), (c1, c1), (c0, c1)]
 
-    # 1) 4 plump rounded-squircle clover loops matching sla_prototype_hand.png & ref_board_01.jpg ②
-    n_seg = 16
+    # 4 plump rounded-squircle clover loops matching sla_prototype_hand.png & ref_board_01.jpg ②
+    n_seg = 14
     ang = np.linspace(0.0, 2.0 * np.pi, n_seg + 1)
     r_p = 0.148
     for cx, cy in centers:
@@ -169,13 +163,9 @@ def build_clover_unit_polylines() -> tuple[list[np.ndarray], np.ndarray]:
         v = cy + r_p * np.sign(sa) * (np.abs(sa) ** 0.85)
         curves.append(np.stack([u, v], axis=1))
 
-    # 2) Center 4-way X-hub tying the 4 clover petals seamlessly at (0.5, 0.5)
     curves.append(np.array([[0.365, 0.365], [0.50, 0.50], [0.635, 0.635]]))
     curves.append(np.array([[0.635, 0.365], [0.50, 0.50], [0.365, 0.635]]))
 
-    # 3) Strictly D4-symmetric inter-cell border bridges at 0.27 and 0.73 on all 4 edges!
-    #    Because c0 + c1 == 1.0, regardless of how QuadriFlow orients adjacent quads,
-    #    border bridges ALWAYS meet head-on with 0.000 mm error -> 100% sealed zero-break skin!
     curves.append(np.array([[c0, 0.0], [c0, 0.125]]))
     curves.append(np.array([[c1, 0.0], [c1, 0.125]]))
     curves.append(np.array([[c0, 0.875], [c0, 1.0]]))
@@ -185,13 +175,11 @@ def build_clover_unit_polylines() -> tuple[list[np.ndarray], np.ndarray]:
     curves.append(np.array([[0.875, c0], [1.0, c0]]))
     curves.append(np.array([[0.875, c1], [1.0, c1]]))
 
-    # 4) Intra-cell lateral ties between adjacent petals (clean organic clover silhouette)
     curves.append(np.array([[0.415, c0], [0.585, c0]]))
     curves.append(np.array([[0.415, c1], [0.585, c1]]))
     curves.append(np.array([[c0, 0.415], [c0, 0.585]]))
     curves.append(np.array([[c1, 0.415], [c1, 0.585]]))
 
-    # Smooth fillet joint spheres at key junctions (center X-hub + border bridges + lateral ties)
     joint_uvs = np.array([
         [0.50, 0.50],
         [c0, 0.0], [c1, 0.0], [c0, 1.0], [c1, 1.0],
@@ -209,9 +197,9 @@ def make_smooth_tubes_and_joints(
     radii: np.ndarray,
     joint_pts: np.ndarray,
     joint_r: np.ndarray,
-    sides: int = 8,
+    sides: int = 6,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """向量化生成光滑 8 边圆管 + 柔和熔接关节八面细分球，100% 无断口裂隙、全曲面圆润。"""
+    """向量化生成光滑 6 边圆管 + 柔和熔接关节细分球，100% 无断口裂隙、全曲面圆润。"""
     d = p1 - p0
     length = np.linalg.norm(d, axis=1, keepdims=True)
     valid = length[:, 0] > 1e-6
@@ -219,7 +207,6 @@ def make_smooth_tubes_and_joints(
     M = len(p0)
     t = d / length
 
-    # Slight end overlap for airtight continuous bends
     ext = (0.35 * radii)[:, None] * t
     p0e = p0 - ext
     p1e = p1 + ext
@@ -248,7 +235,6 @@ def make_smooth_tubes_and_joints(
     t2 = np.stack([base + si, base + sides + sn, base + sides + si], axis=2).reshape(-1, 3)
     tube_tris = np.concatenate([t1, t2], axis=0)
 
-    # Lightweight smooth icosahedron spheres at every junction so intersections look molded & SLA-fused!
     phi = (1.0 + np.sqrt(5.0)) / 2.0
     ico_v = np.array([
         [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
@@ -274,32 +260,30 @@ def make_smooth_tubes_and_joints(
 
 
 def build_outer_clover_skin(quadflow_npz: Path) -> Path:
-    """读取 QuadriFlow 曲率流线全四边形外壳，精确映射作者原创四瓣四叶草表皮并加表皮→内芯连接微柱。"""
+    """读取 QuadriFlow 曲率流线全四边形外壳，精确映射更细腻的作者原创四瓣四叶草表皮并加表皮→内芯连接微柱。"""
     t0 = time.time()
     d = np.load(quadflow_npz)
     qv = d["verts"].astype(np.float32)
     qf = d["quads"].astype(np.int32)
     Q = len(qf)
-    print(f"Mapping 4-lobed clover pattern onto {Q} curvature-aligned QuadriFlow quads...")
+    print(f"Mapping refined fine 4-lobed clover pattern onto {Q} curvature-aligned QuadriFlow quads...")
 
     q00 = qv[qf[:, 0]]
     q10 = qv[qf[:, 1]]
     q11 = qv[qf[:, 2]]
     q01 = qv[qf[:, 3]]
 
-    # Estimate per-quad local physical edge scale so filament gauge adapts gracefully to subtle breathing variation!
     e_len = 0.25 * (
         np.linalg.norm(q10 - q00, axis=1)
         + np.linalg.norm(q11 - q10, axis=1)
         + np.linalg.norm(q01 - q11, axis=1)
         + np.linalg.norm(q00 - q01, axis=1)
-    )  # (Q,) ~ 13-16 mm
+    )
     print(f"Quad edge length range: min={e_len.min()*1000:.1f}mm, median={np.median(e_len)*1000:.1f}mm, max={e_len.max()*1000:.1f}mm")
 
     curves, joint_uvs = build_clover_unit_polylines()
 
     def eval_on_quads(uvs: np.ndarray) -> np.ndarray:
-        """uvs (K, 2) -> 3D points projected exactly onto smooth sdf_pillow == 0 surface (Q, K, 3)."""
         u = uvs[None, :, 0:1].astype(np.float32)
         v = uvs[None, :, 1:2].astype(np.float32)
         pts = (
@@ -314,47 +298,45 @@ def build_outer_clover_skin(quadflow_npz: Path) -> Path:
 
     all_p0, all_p1, all_r = [], [], []
 
-    # 1) Outer sealed 4-lobed clover curves sitting seamlessly on sdf_pillow == 0
     for curve in curves:
-        pts3 = eval_on_quads(curve)  # (Q, K, 3)
+        pts3 = eval_on_quads(curve)
         K = pts3.shape[1]
         seg0 = pts3[:, :-1, :].reshape(-1, 3)
         seg1 = pts3[:, 1:, :].reshape(-1, 3)
 
-        # Tactile fleshy SLA filament radius ~6.2% of local cell size (~0.88 mm radius = 1.76 mm diameter!)
-        # Plus subtle cradle-to-wing breathing gauge gradient
+        # Finer, more delicate lace-like bio-keratin filament (~5.5% of local cell edge -> ~0.68mm radius!)
         mid = 0.5 * (seg0 + seg1)
         cradle_w = np.exp(-((mid[:, 0] / 0.085) ** 2) - (((mid[:, 1] - 0.004) / 0.068) ** 2))
         cell_scale = np.repeat(e_len, K - 1)
-        r_seg = np.clip(cell_scale * 0.060, 0.00072, 0.00105) * (1.0 - 0.14 * cradle_w)
+        r_seg = np.clip(cell_scale * 0.055, 0.00056, 0.00086) * (1.0 - 0.14 * cradle_w)
 
         all_p0.append(seg0)
         all_p1.append(seg1)
         all_r.append(r_seg)
 
-    # 2) Short anchoring micro-struts bridging every outer clover center & 4 petal centers straight inward to inner TPMS core!
+    # Anchoring micro-struts bridging outer clover hubs cleanly to inner TPMS core
     anchor_uvs = np.array([[0.50, 0.50], [0.27, 0.27], [0.73, 0.27], [0.73, 0.73], [0.27, 0.73]], dtype=np.float32)
     p_surf = eval_on_quads(anchor_uvs).reshape(-1, 3)
-    p_inner = project_to_surface(p_surf, offset=-0.0055, steps=4)
+    p_inner = project_to_surface(p_surf, offset=-0.0048, steps=4)
     all_p0.append(p_surf)
     all_p1.append(p_inner)
-    all_r.append(np.full(len(p_surf), 0.00068, dtype=np.float32))
+    all_r.append(np.full(len(p_surf), 0.00056, dtype=np.float32))
 
-    # 3) Smooth junction spheres at clover hubs and border bridges
+    # Smooth junction spheres at clover hubs and border bridges
     j_pts = eval_on_quads(joint_uvs).reshape(-1, 3)
     j_scale = np.repeat(e_len, len(joint_uvs))
     j_cradle = np.exp(-((j_pts[:, 0] / 0.085) ** 2) - (((j_pts[:, 1] - 0.004) / 0.068) ** 2))
-    j_rad = np.clip(j_scale * 0.066, 0.00078, 0.00112) * (1.0 - 0.14 * j_cradle)
+    j_rad = np.clip(j_scale * 0.061, 0.00062, 0.00094) * (1.0 - 0.14 * j_cradle)
 
     P0 = np.concatenate(all_p0, axis=0)
     P1 = np.concatenate(all_p1, axis=0)
     R = np.concatenate(all_r, axis=0)
-    print(f"Outer clover skin segments: {len(P0):,}, smooth joint spheres: {len(j_pts):,}")
+    print(f"Outer fine clover skin segments: {len(P0):,}, smooth joint spheres: {len(j_pts):,}")
 
-    verts, faces = make_smooth_tubes_and_joints(P0, P1, R, j_pts, j_rad, sides=8)
+    verts, faces = make_smooth_tubes_and_joints(P0, P1, R, j_pts, j_rad, sides=6)
     skin_npz = OUT_DIR / "hybrid_outer_skin.npz"
     np.savez(skin_npz, verts=verts, faces=faces)
-    print(f"Outer clover skin: {len(verts):,} verts, {len(faces):,} tris in {time.time() - t0:.1f}s")
+    print(f"Outer fine clover skin: {len(verts):,} verts, {len(faces):,} tris in {time.time() - t0:.1f}s")
     return skin_npz
 
 

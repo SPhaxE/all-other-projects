@@ -57,24 +57,46 @@ def run_quadflow(target_faces: int = 1100):
     print(f"QuadriFlow {res}: {len(qv)} verts, {len(qf)} quads (non-quad: {non_q}) -> {out}")
 
 
-def run_render(out_png: Path, rx: int = 1280, ry: int = 720, samples: int = 36):
+def run_render(
+    out_png: Path,
+    rx: int = 1280,
+    ry: int = 720,
+    samples: int = 36,
+    y0: float = 0.0,
+    y1: float = 1.0,
+    sss_mode: str = "outer",
+):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
+    scene.cycles.seed = 42
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.012
+    scene.cycles.adaptive_threshold = 0.022
+    scene.cycles.adaptive_min_samples = 6
     scene.cycles.use_denoising = False
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 2
-    scene.cycles.transmission_bounces = 2
+    scene.cycles.max_bounces = 3
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transmission_bounces = 0
+    scene.cycles.transparent_max_bounces = 0
     scene.cycles.volume_bounces = 0
+    scene.cycles.caustics_reflective = False
+    scene.cycles.caustics_refractive = False
+    scene.cycles.sample_clamp_indirect = 4.0
 
     scene.render.resolution_x = rx
     scene.render.resolution_y = ry
     scene.render.resolution_percentage = 100
+    if y0 > 0.0 or y1 < 1.0:
+        scene.render.use_border = True
+        scene.render.use_crop_to_border = False
+        scene.render.border_min_x = 0.0
+        scene.render.border_max_x = 1.0
+        scene.render.border_min_y = y0
+        scene.render.border_max_y = y1
+
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
 
@@ -96,16 +118,22 @@ def run_render(out_png: Path, rx: int = 1280, ry: int = 720, samples: int = 36):
     skin_obj.location = (0.0, 0.0, -min_z)
     core_obj.location = (0.0, 0.0, -min_z)
 
-    # Shared tactile bio-keratin material with AO depth differentiation:
-    # outer clover stays crisp luminous ivory, recessed TPMS core naturally falls into soft warm-stone shadow depth!
-    def make_keratin_mat(name: str, ao_dark: tuple[float, float, float], bright: tuple[float, float, float]):
+    # Shared tactile bio-keratin material with camera-ray-gated AO (eliminates expensive AO rays on bounces)
+    def make_keratin_mat(
+        name: str,
+        ao_dark: tuple[float, float, float],
+        bright: tuple[float, float, float],
+        use_sss: bool = False,
+    ):
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
         nt = mat.node_tree
         bsdf = nt.nodes.get("Principled BSDF")
+        lp = nt.nodes.new("ShaderNodeLightPath")
+
         ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-        ao.samples = 2
-        ao.inputs["Distance"].default_value = 0.018
+        ao.samples = 1
+        ao.inputs["Distance"].default_value = 0.016
         ao.inputs["Color"].default_value = (*bright, 1.0)
         ramp = nt.nodes.new("ShaderNodeValToRGB")
         ramp.color_ramp.elements[0].position = 0.06
@@ -113,20 +141,59 @@ def run_render(out_png: Path, rx: int = 1280, ry: int = 720, samples: int = 36):
         ramp.color_ramp.elements[1].position = 0.80
         ramp.color_ramp.elements[1].color = (*bright, 1.0)
         nt.links.new(ao.outputs["AO"], ramp.inputs["Fac"])
+
+        # Fast diffuse shader for secondary bounce rays (skips AO + SSS on indirect hits!)
+        diff_bounce = nt.nodes.new("ShaderNodeBsdfDiffuse")
+        mid_col = (
+            0.35 * ao_dark[0] + 0.65 * bright[0],
+            0.35 * ao_dark[1] + 0.65 * bright[1],
+            0.35 * ao_dark[2] + 0.65 * bright[2],
+            1.0,
+        )
+        diff_bounce.inputs["Color"].default_value = mid_col
+        diff_bounce.inputs["Roughness"].default_value = 0.40
+
         nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.34
         if "Specular IOR Level" in bsdf.inputs:
             bsdf.inputs["Specular IOR Level"].default_value = 0.44
-        if "Subsurface Weight" in bsdf.inputs:
-            bsdf.inputs["Subsurface Weight"].default_value = 0.24
-        if "Subsurface Scale" in bsdf.inputs:
-            bsdf.inputs["Subsurface Scale"].default_value = 0.0022
-        if "Subsurface Radius" in bsdf.inputs:
-            bsdf.inputs["Subsurface Radius"].default_value = (0.96, 0.88, 0.75)
+        if use_sss:
+            if hasattr(bsdf, "subsurface_method"):
+                bsdf.subsurface_method = "RANDOM_WALK"
+            if "Subsurface Weight" in bsdf.inputs:
+                bsdf.inputs["Subsurface Weight"].default_value = 0.22
+            if "Subsurface Scale" in bsdf.inputs:
+                bsdf.inputs["Subsurface Scale"].default_value = 0.0020
+            if "Subsurface Radius" in bsdf.inputs:
+                bsdf.inputs["Subsurface Radius"].default_value = (0.96, 0.88, 0.75)
+        else:
+            if "Subsurface Weight" in bsdf.inputs:
+                bsdf.inputs["Subsurface Weight"].default_value = 0.0
+            if "Sheen Weight" in bsdf.inputs:
+                bsdf.inputs["Sheen Weight"].default_value = 0.18
+            if "Sheen Roughness" in bsdf.inputs:
+                bsdf.inputs["Sheen Roughness"].default_value = 0.55
+
+        mix_s = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(lp.outputs["Is Camera Ray"], mix_s.inputs["Fac"])
+        nt.links.new(diff_bounce.outputs["BSDF"], mix_s.inputs[1])
+        nt.links.new(bsdf.outputs["BSDF"], mix_s.inputs[2])
+        out_node = nt.nodes.get("Material Output")
+        nt.links.new(mix_s.outputs["Shader"], out_node.inputs["Surface"])
         return mat
 
-    mat_outer = make_keratin_mat("BioKeratin_Outer", (0.58, 0.568, 0.548), (0.975, 0.966, 0.946))
-    mat_inner = make_keratin_mat("BioKeratin_Inner", (0.46, 0.450, 0.434), (0.905, 0.896, 0.876))
+    mat_outer = make_keratin_mat(
+        "BioKeratin_Outer",
+        (0.58, 0.568, 0.548),
+        (0.975, 0.966, 0.946),
+        use_sss=(sss_mode in ("outer", "both")),
+    )
+    mat_inner = make_keratin_mat(
+        "BioKeratin_Inner",
+        (0.46, 0.450, 0.434),
+        (0.905, 0.896, 0.876),
+        use_sss=(sss_mode == "both"),
+    )
     skin_obj.data.materials.append(mat_outer)
     core_obj.data.materials.append(mat_inner)
 
@@ -179,7 +246,8 @@ def run_render(out_png: Path, rx: int = 1280, ry: int = 720, samples: int = 36):
     cam_obj.location = cam_loc
     cam_obj.rotation_euler = (cam_target - cam_loc).to_track_quat("-Z", "Y").to_euler()
 
-    bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / "bionest_hybrid.blend"))
+    if y0 == 0.0 and y1 == 1.0:
+        bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / "bionest_hybrid.blend"))
     scene.render.filepath = str(out_png)
     bpy.ops.render.render(write_still=True)
     print(f"Rendered Hybrid BioNest Pillow -> {out_png}")
@@ -195,4 +263,7 @@ if __name__ == "__main__":
         rx = int(sys.argv[sys.argv.index("--rx") + 1]) if "--rx" in sys.argv else 1280
         ry = int(sys.argv[sys.argv.index("--ry") + 1]) if "--ry" in sys.argv else 720
         smp = int(sys.argv[sys.argv.index("--samples") + 1]) if "--samples" in sys.argv else 36
-        run_render(out_p, rx=rx, ry=ry, samples=smp)
+        y0 = float(sys.argv[sys.argv.index("--y0") + 1]) if "--y0" in sys.argv else 0.0
+        y1 = float(sys.argv[sys.argv.index("--y1") + 1]) if "--y1" in sys.argv else 1.0
+        sss = sys.argv[sys.argv.index("--sss") + 1] if "--sss" in sys.argv else "outer"
+        run_render(out_p, rx=rx, ry=ry, samples=smp, y0=y0, y1=y1, sss_mode=sss)
