@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""生成 P01 · 获奖产品精选（1920×1080 暖白画廊底，100% Figma 安全 SVG）。
+"""生成 P01 · 获奖产品精选（定稿方案 B1 · 黑金对角破框，1920×1080，100% Figma 安全 SVG）。
 
-三大获奖项目单页收束：
-- 左侧 54% · 01 BioNest Pillow（2026 Red Dot Winner · 愉悦家纺产学研项目 · 两人组）
-  1920×1080 纯程序化双层复合 3D 枕头无缝融底 + 3 条极细结构引导线 + 2 张实拍/SLA 实体打样实证
-- 右上 · 02 BI-VOLADOR（2024 未来设计师 NCDA 全国二等奖 · 主要设计推进 · 建模渲染）
-  3 张 Nano Banana 2.1 同源大片（海岸跨岛主图 + 水陆过渡槽 + 观海客舱内饰）
-- 右下 · 03 FogLeaf BioHub（2024 全国大学生工业设计大赛三等奖 · 建模渲染）
-  2 张 Nano Banana 2.1 同源大片（树枝晨雾饮水主图 + 城市公园流浪猫地面饮水场景）
-
-严格规范：
-- 1920×1080、单页 ≤ 15 MB、零括号、零 AI 味套话、零个人信息
-- 全部 <text> 左对齐 + Playwright 实测精确宽度、无 <tspan>、无 <filter>/<mask>/<style>/<image opacity>
-- 所有阴影、圆角、羽化均预烘焙为带透明通道的高清 PNG 并留档 out/img/P01_获奖产品精选/
+空间与视觉体系：
+- 前中后三景 + 严格 6:3:1：全域曜石黑高定影棚（与主项目 Milo 首尾呼应），
+  后景暗金属巨字 2026 与斜向聚光束 → 中景右下 60% 1340px 破框发光 3D BioNest Pillow（右缘精确裁齐 1920 防 Figma 溢出）
+  → 前景透明手持 SLA 晶格切片叠压枕头左腰发光区 + 实拍婴儿睡姿片 + 左侧 30% 暗夜发光双国奖纵廊（错层叠加小浮窗）
+  → 10% 红点正红 #E30613 徽标与极细结构激光引导线。
+- 所有素材均直接读取仓库 assets/，换机器 100% 可复现；零括号、零 AI 味套话、零个人信息、全部 <text> 左对齐实测宽度。
 """
 from __future__ import annotations
 
@@ -22,7 +16,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,55 +24,62 @@ ASSETS = ROOT / "assets"
 OUT_FIGMA = ROOT / "out" / "figma"
 OUT_IMG = ROOT / "out" / "img" / "P01_获奖产品精选"
 
-BG_HEX = "#F6F5F2"
-BG_RGB = (246, 245, 242)
+
+def bake_obsidian_bg(dest: Path) -> Path:
+    """烘焙 1920×1080 曜石黑高定聚光影棚底图（顺滑柔光渐变，极低体积，无噪点脏斑）。"""
+    w, h = 1920, 1080
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    arr = np.zeros((h, w, 3), dtype=np.float32)
+    arr[:, :] = np.array([9.0, 10.0, 14.0], dtype=np.float32)
+
+    glows = [
+        (1360.0, 620.0, 720.0, 480.0, (42.0, 43.0, 52.0), 0.78),
+        (1200.0, 180.0, 540.0, 320.0, (34.0, 32.0, 34.0), 0.42),
+        (320.0, 520.0, 400.0, 520.0, (16.0, 22.0, 34.0), 0.48),
+    ]
+    for gx, gy, rx, ry, col, strength in glows:
+        d2 = ((xx - gx) / rx) ** 2 + ((yy - gy) / ry) ** 2
+        g = np.exp(-np.clip(d2, 0.0, 5.5) * 1.15) * strength
+        arr = arr * (1.0 - g[:, :, None]) + np.array(col, dtype=np.float32)[None, None, :] * g[:, :, None]
+
+    Image.fromarray(np.clip(arr, 0, 255).round().astype(np.uint8), mode="RGB").save(dest, optimize=True)
+    return dest
 
 
-def bake_gallery_plate(
+def bake_plate(
     src: Path,
     dest: Path,
-    target_w: int,
-    target_h: int,
+    tw: int,
+    th: int,
     *,
     x_bias: float = 0.5,
     y_bias: float = 0.5,
-    contain: bool = False,
-    contain_bg: tuple[int, int, int] = (236, 233, 226),
-    radius: int = 4,
-    pad: int = 18,
-    shadow_alpha: int = 28,
-    shadow_dy: int = 6,
-    shadow_blur: int = 11,
-    border_rgba: tuple[int, int, int, int] = (24, 25, 27, 24),
+    radius: int = 5,
+    pad: int = 24,
+    sh_dx: int = 0,
+    sh_dy: int = 14,
+    sh_blur: int = 22,
+    sh_alpha: int = 185,
+    border_rgba: tuple[int, int, int, int] = (255, 255, 255, 36),
+    brightness: float = 1.0,
     scale: int = 2,
 ) -> tuple[Path, int, int]:
-    """预烘焙暖白展厅画幅的圆角、微细装裱边线与柔和接触影为高清 RGBA PNG。"""
+    """预烘焙暗棚发光展陈画板（圆角 + 柔和景深阴影 + 极细反光边线），输出 2× 高清 RGBA PNG。"""
     im = Image.open(src).convert("RGBA")
-    rw, rh = target_w * scale, target_h * scale
-
-    if contain:
-        im.thumbnail((rw, rh), Image.Resampling.LANCZOS)
-        inner = Image.new("RGBA", (rw, rh), (*contain_bg, 255))
-        inner.alpha_composite(im, ((rw - im.width) // 2, (rh - im.height) // 2))
-        im = inner
-    else:
-        sr = im.width / im.height
-        dr = rw / rh
-        if abs(sr - dr) > 0.008:
-            if sr > dr:
-                nw = int(round(im.height * dr))
-                x0 = int(round((im.width - nw) * x_bias))
-                x0 = max(0, min(im.width - nw, x0))
-                im = im.crop((x0, 0, x0 + nw, im.height))
-            else:
-                nh = int(round(im.width / dr))
-                y0 = int(round((im.height - nh) * y_bias))
-                y0 = max(0, min(im.height - nh, y0))
-                im = im.crop((0, y0, im.width, y0 + nh))
-        im = im.resize((rw, rh), Image.Resampling.LANCZOS)
-        inner = Image.new("RGBA", (rw, rh), (*BG_RGB, 255))
-        inner.alpha_composite(im)
-        im = inner
+    rw, rh = tw * scale, th * scale
+    sr, dr = im.width / im.height, rw / rh
+    if abs(sr - dr) > 0.008:
+        if sr > dr:
+            nw = int(round(im.height * dr))
+            x0 = max(0, min(im.width - nw, int(round((im.width - nw) * x_bias))))
+            im = im.crop((x0, 0, x0 + nw, im.height))
+        else:
+            nh = int(round(im.width / dr))
+            y0 = max(0, min(im.height - nh, int(round((im.height - nh) * y_bias))))
+            im = im.crop((0, y0, im.width, y0 + nh))
+    im = im.resize((rw, rh), Image.Resampling.LANCZOS)
+    if brightness != 1.0:
+        im = ImageEnhance.Brightness(im).enhance(brightness)
 
     sp = pad * scale
     sr_px = radius * scale
@@ -87,11 +88,11 @@ def bake_gallery_plate(
 
     sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     ImageDraw.Draw(sh).rounded_rectangle(
-        [sp, sp + shadow_dy * scale, sp + rw, sp + rh + shadow_dy * scale],
+        [sp + sh_dx * scale, sp + sh_dy * scale, sp + rw + sh_dx * scale, sp + rh + sh_dy * scale],
         radius=sr_px,
-        fill=(24, 22, 18, shadow_alpha),
+        fill=(0, 0, 0, sh_alpha),
     )
-    sh = sh.filter(ImageFilter.GaussianBlur(shadow_blur * scale))
+    sh = sh.filter(ImageFilter.GaussianBlur(sh_blur * scale))
     canvas.alpha_composite(sh)
 
     mask = Image.new("L", (rw, rh), 0)
@@ -111,45 +112,74 @@ def bake_gallery_plate(
         canvas.alpha_composite(bd)
 
     canvas.save(dest, optimize=True)
-    return dest, target_w + pad * 2, target_h + pad * 2
+    return dest, tw + pad * 2, th + pad * 2
 
 
-def bake_seamless_pillow(
+def bake_cutout_clipped(
     src: Path,
     dest: Path,
-    target_w: int,
-    target_h: int,
+    place_x: int,
+    place_y: int,
+    tw: int,
     *,
-    feather_x: float = 0.065,
-    feather_y: float = 0.085,
+    pad: int = 44,
+    sh_dx: int = -10,
+    sh_dy: int = 28,
+    sh_blur: int = 34,
+    sh_alpha: int = 220,
+    add_ellipse: tuple[float, float, float, float, int] | None = None,
+    clip_canvas: bool = True,
     scale: int = 2,
-) -> tuple[Path, int, int]:
-    """将 1920×1080 纯程序化 3D 枕头棚拍外缘柔和羽化进透明 alpha，实现零接缝暖白画廊悬浮融合。"""
-    im = Image.open(src).convert("RGB")
-    rw, rh = target_w * scale, target_h * scale
-    im = im.resize((rw, rh), Image.Resampling.LANCZOS)
-    arr = np.array(im, dtype=np.float32)
+) -> tuple[Path, int, int, int, int, int, int]:
+    """为透明实体（3D 枕头 / 手持 SLA 样片）烘焙深黑影棚投影，并在需要时精确裁齐 1920×1080 画布边界防 Figma 溢出。"""
+    im_orig = Image.open(src).convert("RGBA")
+    th = int(round(tw * im_orig.height / im_orig.width))
+    rw, rh = tw * scale, th * scale
+    im = im_orig.resize((rw, rh), Image.Resampling.LANCZOS)
 
-    # Re-anchor studio corner median cleanly to exact #F6F5F2 before alpha feather
-    bg_corner = np.median(
-        np.concatenate([arr[: int(rh * 0.08), : int(rw * 0.12)].reshape(-1, 3), arr[: int(rh * 0.08), -int(rw * 0.12) :].reshape(-1, 3)], axis=0),
-        axis=0,
-    )
-    target = np.array(BG_RGB, dtype=np.float32)
-    arr = np.clip(arr * (target / np.maximum(bg_corner, 1.0))[None, None, :], 0.0, 255.0)
+    sp = pad * scale
+    cw, ch = rw + sp * 2, rh + sp * 2
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
 
-    yy, xx = np.mgrid[0:rh, 0:rw].astype(np.float32)
-    fx = max(rw * feather_x, 12.0)
-    fy = max(rh * feather_y, 12.0)
-    ax = np.clip(np.minimum(xx / fx, (rw - 1.0 - xx) / fx), 0.0, 1.0)
-    ay = np.clip(np.minimum(yy / fy, (rh - 1.0 - yy) / fy), 0.0, 1.0)
-    alpha = (ax * ax * (3.0 - 2.0 * ax)) * (ay * ay * (3.0 - 2.0 * ay))
+    if add_ellipse is not None:
+        ex, ey, erx, ery, ea = add_ellipse
+        es = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        cx, cy = sp + rw * ex, sp + rh * ey
+        ImageDraw.Draw(es).ellipse([cx - rw * erx, cy - rh * ery, cx + rw * erx, cy + rh * ery], fill=(0, 0, 0, ea))
+        es = es.filter(ImageFilter.GaussianBlur(28 * scale))
+        canvas.alpha_composite(es)
 
-    rgba = np.zeros((rh, rw, 4), dtype=np.uint8)
-    rgba[:, :, :3] = arr.round().astype(np.uint8)
-    rgba[:, :, 3] = np.clip(alpha * 255.0, 0.0, 255.0).round().astype(np.uint8)
-    Image.fromarray(rgba, mode="RGBA").save(dest, optimize=True)
-    return dest, target_w, target_h
+    if sh_alpha > 0:
+        a_ch = im.split()[3]
+        sh_layer = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        solid = Image.new("RGBA", (rw, rh), (0, 0, 0, 255))
+        solid.putalpha(a_ch.point(lambda v: int(v * (sh_alpha / 255.0))))
+        sh_layer.paste(solid, (sp + sh_dx * scale, sp + sh_dy * scale))
+        sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(sh_blur * scale))
+        canvas.alpha_composite(sh_layer)
+
+    canvas.alpha_composite(im, (sp, sp))
+
+    # Logical top-left & dimensions on 1920x1080 canvas
+    lx0, ly0 = place_x - pad, place_y - pad
+    lw, lh = tw + pad * 2, th + pad * 2
+
+    if clip_canvas:
+        cx0 = max(0, lx0)
+        cy0 = max(0, ly0)
+        cx1 = min(1920, lx0 + lw)
+        cy1 = min(1080, ly0 + lh)
+        crop_box = (
+            (cx0 - lx0) * scale,
+            (cy0 - ly0) * scale,
+            (cx1 - lx0) * scale,
+            (cy1 - ly0) * scale,
+        )
+        canvas = canvas.crop(crop_box)
+        lx0, ly0, lw, lh = cx0, cy0, cx1 - cx0, cy1 - cy0
+
+    canvas.save(dest, optimize=True)
+    return dest, lx0, ly0, lw, lh, tw, th
 
 
 def data_uri_png(path: Path) -> str:
@@ -157,12 +187,11 @@ def data_uri_png(path: Path) -> str:
 
 
 def measure_widths(items: list[dict[str, object]]) -> dict[str, float]:
-    """用 Playwright Chromium 实测每段 SVG <text> 的精确宽度（确保 Figma 安全左对齐与右缘精确齐平）。"""
     js = json.dumps(items, ensure_ascii=False)
     probe = f"""<!doctype html><html><head><meta charset="utf-8"></head><body>
     <svg id="s" width="1920" height="200" xmlns="http://www.w3.org/2000/svg"></svg>
     <script>
-    window._measure = () => {{
+    window._m = () => {{
       const items={js}, ns="http://www.w3.org/2000/svg", svg=document.getElementById("s"), res={{}};
       for (const it of items) {{
         const t=document.createElementNS(ns,"text");
@@ -176,17 +205,17 @@ def measure_widths(items: list[dict[str, object]]) -> dict[str, float]:
       return res;
     }};
     </script></body></html>"""
-    tmp = OUT_IMG / "_measure_probe.html"
+    tmp = OUT_IMG / "_probe.html"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text(probe, encoding="utf-8")
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch()
-            page = browser.new_page(viewport={"width": 1920, "height": 200})
-            page.goto(tmp.resolve().as_uri(), wait_until="networkidle")
-            page.evaluate("() => document.fonts.ready")
-            res = page.evaluate("() => window._measure()")
-            browser.close()
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={"width": 1920, "height": 200})
+            pg.goto(tmp.resolve().as_uri(), wait_until="networkidle")
+            pg.evaluate("() => document.fonts.ready")
+            res = pg.evaluate("() => window._m()")
+            b.close()
             return res
     finally:
         if tmp.exists():
@@ -201,7 +230,7 @@ def text_el(
     font: str = "Noto Sans SC",
     size: int = 16,
     weight: int = 400,
-    fill: str = "#18191B",
+    fill: str = "#F6F5F0",
     ls: float | None = None,
 ) -> str:
     attrs = [
@@ -217,204 +246,219 @@ def text_el(
     return f'  <text {" ".join(attrs)}>{html.escape(content)}</text>'
 
 
-def callout_dot(x: float, y: float, stroke: str) -> list[str]:
+def callout_dot(x: float, y: float, ring: str, core: str) -> list[str]:
     return [
-        f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="5.0" fill="{BG_HEX}" stroke="{stroke}" stroke-width="1.6" />',
-        f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="2.0" fill="{stroke}" />',
+        f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="#090A0E" stroke="{ring}" stroke-width="1.6" />',
+        f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="{core}" />',
     ]
 
 
 def build_svg() -> Path:
     OUT_FIGMA.mkdir(parents=True, exist_ok=True)
     OUT_IMG.mkdir(parents=True, exist_ok=True)
+    # Clean any stale images from previous layout
+    for f in OUT_IMG.glob("*.png"):
+        f.unlink()
 
-    PAD = 18
+    bg_png = bake_obsidian_bg(OUT_IMG / "bg_obsidian_studio.png")
 
-    # 1. Left Hero: 1920x1080 procedural 3D BioNest Pillow (exact 16:9 -> 860x484, zero crop, seamless alpha)
-    bn_hero_png, bn_hw, bn_hh = bake_seamless_pillow(
-        ASSETS / "bionest_pillow" / "hero_pillow_procedural.png",
-        OUT_IMG / "bionest_hero.png",
-        860,
-        484,
+    # 60% Bleeding-Right Macro 3D Pillow (pre-cropped cleanly at x=1920 so ZERO overflow in Figma!)
+    PIL_X, PIL_Y, PIL_TW = 744, 344, 1340
+    pil_png, pil_lx, pil_ly, pil_lw, pil_lh, pil_w, pil_h = bake_cutout_clipped(
+        ASSETS / "bionest_pillow" / "hero_pillow_dark_rgba.png",
+        OUT_IMG / "bionest_pillow_macro.png",
+        PIL_X,
+        PIL_Y,
+        PIL_TW,
+        pad=44,
+        sh_dx=-10,
+        sh_dy=28,
+        sh_blur=34,
+        sh_alpha=225,
+        add_ellipse=(0.48, 0.90, 0.44, 0.14, 195),
+        clip_canvas=True,
+        scale=1,  # Source pillow_dark_rgba is already 1774x888 -> 1340w is >1.3x native sharpness & keeps SVG < 9MB!
+    )
+
+    # Foreground translucent SLA prototype hand + baby real photo
+    sla_png, sla_lx, sla_ly, sla_lw, sla_lh, _, _ = bake_cutout_clipped(
+        ASSETS / "bionest_pillow" / "sla_prototype_hand.png",
+        OUT_IMG / "bionest_sla_hand.png",
+        1032,
+        734,
+        310,
+        pad=28,
+        sh_dx=-8,
+        sh_dy=16,
+        sh_blur=24,
+        sh_alpha=200,
+        clip_canvas=True,
         scale=2,
     )
-    bn_baby_png, bn_bw, bn_bh = bake_gallery_plate(
+    baby_png, baby_cw, baby_ch = bake_plate(
         ASSETS / "bionest_pillow" / "baby_sleeping_real.png",
         OUT_IMG / "bionest_baby.png",
-        434,
-        280,
-        y_bias=0.42,
-        pad=PAD,
-        scale=2,
-    )
-    bn_sla_png, bn_sw, bn_sh = bake_gallery_plate(
-        ASSETS / "bionest_pillow" / "sla_prototype_hand.png",
-        OUT_IMG / "bionest_sla.png",
-        434,
-        280,
-        contain=True,
-        contain_bg=(236, 233, 226),
-        pad=PAD,
+        292,
+        196,
+        y_bias=0.40,
+        radius=6,
+        pad=26,
+        sh_dy=16,
+        sh_blur=24,
+        sh_alpha=195,
+        border_rgba=(255, 255, 255, 48),
+        brightness=0.92,
         scale=2,
     )
 
-    # 2. Right Top: 02 BI-VOLADOR (1 main 530x336 + 2 stacked exact 4:3 aux 216x161, flush x=1064..1824)
-    bv_hero_png, bv_hw, bv_hh = bake_gallery_plate(
+    # Left 30% Luminous National Awards Column (02 BI-VOLADOR & 03 FogLeaf BioHub)
+    bv_h_png, bv_hcw, bv_hch = bake_plate(
         ASSETS / "bi_volador" / "hero_bivolador_nb.png",
         OUT_IMG / "bivolador_hero.png",
-        530,
-        336,
-        y_bias=0.56,
-        pad=PAD,
+        496,
+        240,
+        y_bias=0.58,
+        radius=5,
+        pad=22,
+        sh_dy=14,
+        sh_blur=22,
+        sh_alpha=185,
+        border_rgba=(255, 255, 255, 36),
         scale=2,
     )
-    bv_tr_png, bv_tw, bv_th = bake_gallery_plate(
+    bv_t_png, bv_tcw, bv_tch = bake_plate(
         ASSETS / "bi_volador" / "scene_transition_nb.png",
         OUT_IMG / "bivolador_transition.png",
-        216,
-        161,
-        pad=PAD,
+        162,
+        116,
+        radius=4,
+        pad=20,
+        sh_dy=12,
+        sh_blur=18,
+        sh_alpha=200,
+        border_rgba=(255, 255, 255, 72),
         scale=2,
     )
-    bv_in_png, bv_iw, bv_ih = bake_gallery_plate(
+    bv_i_png, bv_icw, bv_ich = bake_plate(
         ASSETS / "bi_volador" / "scene_interior_nb.png",
         OUT_IMG / "bivolador_interior.png",
-        216,
-        161,
-        pad=PAD,
+        162,
+        116,
+        radius=4,
+        pad=20,
+        sh_dy=12,
+        sh_blur=18,
+        sh_alpha=200,
+        border_rgba=(255, 255, 255, 72),
         scale=2,
     )
-
-    # 3. Right Bottom: 03 FogLeaf BioHub (2 matched 2.1 scenes side-by-side: 418x312 + 328x312, flush x=1064..1824)
-    fl_hero_png, fl_hw, fl_hh = bake_gallery_plate(
+    fl_h_png, fl_hcw, fl_hch = bake_plate(
         ASSETS / "fogleaf_biohub" / "hero_fogleaf_nb.png",
         OUT_IMG / "fogleaf_hero.png",
-        418,
-        312,
-        x_bias=0.86,
-        pad=PAD,
+        330,
+        236,
+        x_bias=0.84,
+        radius=5,
+        pad=22,
+        sh_dy=14,
+        sh_blur=22,
+        sh_alpha=185,
+        border_rgba=(255, 255, 255, 36),
         scale=2,
     )
-    fl_cat_png, fl_cw, fl_ch = bake_gallery_plate(
+    fl_c_png, fl_ccw, fl_cch = bake_plate(
         ASSETS / "fogleaf_biohub" / "scene_ground_cat_nb.png",
-        OUT_IMG / "fogleaf_ground_cat.png",
-        328,
-        312,
+        OUT_IMG / "fogleaf_cat.png",
+        224,
+        198,
         x_bias=0.0,
-        pad=PAD,
+        radius=5,
+        pad=22,
+        sh_dx=-8,
+        sh_dy=14,
+        sh_blur=22,
+        sh_alpha=210,
+        border_rgba=(255, 255, 255, 72),
         scale=2,
     )
 
-    # Measure all variable-width text elements with Playwright Chromium
     ws = measure_widths([
-        {"key": "hdr_en", "text": "SELECTED HONORS", "font": "Outfit", "size": 14, "weight": 600, "ls": 2.4},
-        {"key": "bn_title", "text": "BioNest Pillow", "font": "Outfit", "size": 22, "weight": 700, "ls": 0.4},
-        {"key": "rd_badge", "text": "RED DOT WINNER 2026", "font": "Outfit", "size": 14, "weight": 700, "ls": 1.1},
-        {"key": "c_r1a", "text": "两翼舒展包裹", "font": "Noto Sans SC", "size": 14, "weight": 700},
-        {"key": "c_r1b", "text": "侧睡承托 2–3 cm", "font": "Noto Sans SC", "size": 14, "weight": 400},
-        {"key": "bv_title", "text": "BI-VOLADOR", "font": "Outfit", "size": 20, "weight": 700, "ls": 0.8},
-        {"key": "bv_award", "text": "2024 未来设计师 NCDA 全国二等奖", "font": "Noto Sans SC", "size": 14, "weight": 600},
-        {"key": "bv_role", "text": "主要设计推进 · 建模渲染", "font": "Noto Sans SC", "size": 14, "weight": 400},
-        {"key": "fl_title", "text": "FogLeaf BioHub", "font": "Outfit", "size": 20, "weight": 700, "ls": 0.4},
-        {"key": "fl_award", "text": "2024 全国大学生工业设计大赛三等奖", "font": "Noto Sans SC", "size": 14, "weight": 600},
-        {"key": "fl_role", "text": "建模渲染", "font": "Noto Sans SC", "size": 14, "weight": 400},
+        {"key": "hdr_en", "text": "SELECTED HONORS", "font": "Outfit", "size": 14, "weight": 600, "ls": 2.6},
+        {"key": "hdr_r", "text": "获奖产品精选", "font": "Noto Sans SC", "size": 14, "weight": 600, "ls": 1.2},
+        {"key": "rd26", "text": "RED DOT WINNER 2026", "font": "Outfit", "size": 14, "weight": 700, "ls": 1.1},
     ])
 
-    x_hdr_cn = 132.0 + ws["hdr_en"] + 22.0
-    x_bn_sub = 128.0 + ws["bn_title"] + 16.0
+    x_hdr_cn = 112.0 + ws["hdr_en"] + 20.0
+    x_hdr_r = 1844.0 - ws["hdr_r"]
+    rd_w = ws["rd26"] + 30.0
 
-    # Right-aligned Red Dot Winner 2026 badge ending flush at x=988
-    rd_w = ws["rd_badge"] + 28.0
-    rd_x = 988.0 - rd_w
-    rd_tx = rd_x + 14.0
-
-    # Right-aligned callout block 2 ending flush at x=988
-    c_r_w = max(ws["c_r1a"], ws["c_r1b"])
-    x_c_r = 988.0 - c_r_w
-
-    # Right column title / award / role exact coordinates (right edge flush at x=1824)
-    x_bv_sub = 1096.0 + ws["bv_title"] + 16.0
-    x_bv_award = 1824.0 - ws["bv_award"]
-    x_bv_role = 1824.0 - ws["bv_role"]
-
-    x_fl_sub = 1096.0 + ws["fl_title"] + 16.0
-    x_fl_award = 1824.0 - ws["fl_award"]
-    x_fl_role = 1824.0 - ws["fl_role"]
+    p_cradle = (PIL_X + pil_w * 0.46, PIL_Y + pil_h * 0.36)
+    p_wing = (PIL_X + pil_w * 0.72, PIL_Y + pil_h * 0.32)
+    p_lat = (PIL_X + pil_w * 0.21, PIL_Y + pil_h * 0.56)
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">',
-        f'  <rect x="0" y="0" width="1920" height="1080" fill="{BG_HEX}" />',
+        f'  <image x="0" y="0" width="1920" height="1080" href="{data_uri_png(bg_png)}" />',
         "",
-        "  <!-- Minimal Single-Line Gallery Header (aligned with P02 Visual Communication) -->",
-        text_el(96, 67, "04", font="Outfit", size=14, weight=700, fill="#E30613", ls=1.6),
-        text_el(132, 67, "SELECTED HONORS", font="Outfit", size=14, weight=600, fill="#7D7970", ls=2.4),
-        text_el(x_hdr_cn, 69, "获奖产品", font="Noto Sans SC", size=20, weight=700, fill="#18191B", ls=1.6),
-        '  <rect x="96" y="88" width="1728" height="1" fill="#E3E0D8" />',
+        "  <!-- Background Architectural Metallic Relief Numerals -->",
+        text_el(1080, 412, "2026", font="Barlow Condensed", size=380, weight=700, fill="#171922", ls=10),
         "",
-        "  <!-- Vertical Architectural Divider -->",
-        '  <rect x="1026" y="114" width="1" height="888" fill="#E3E0D8" />',
+        "  <!-- Unified Architectural Gallery Header (locked pixel-for-pixel with P02) -->",
+        text_el(76, 52, "04", font="Outfit", size=14, weight=700, fill="#E30613", ls=1.8),
+        text_el(112, 52, "SELECTED HONORS", font="Outfit", size=14, weight=600, fill="#7E8594", ls=2.6),
+        text_el(x_hdr_cn, 54, "获奖产品", font="Noto Sans SC", size=18, weight=600, fill="#F3F2EE", ls=1.4),
+        text_el(x_hdr_r, 52, "获奖产品精选", font="Noto Sans SC", size=14, weight=600, fill="#8D94A1", ls=1.2),
+        '  <rect x="76" y="66" width="1768" height="1" fill="#1E2230" />',
+        '  <rect x="634" y="88" width="1" height="932" fill="#1F222D" />',
         "",
-        "  <!-- ================= LEFT 54%: 01 BioNest Pillow (Red Dot Winner 2026) ================= -->",
-        text_el(96, 142, "01", font="Outfit", size=15, weight=700, fill="#E30613", ls=1.2),
-        text_el(128, 143, "BioNest Pillow", font="Outfit", size=22, weight=700, fill="#18191B", ls=0.4),
-        text_el(x_bn_sub, 142, "3D 打印仿生婴幼儿枕", font="Noto Sans SC", size=16, weight=400, fill="#6E6A62"),
-        text_el(128, 168, "愉悦家纺产学研项目 · 两人组", font="Noto Sans SC", size=14, weight=400, fill="#7D7970"),
-        f'  <rect x="{rd_x:.1f}" y="120" width="{rd_w:.1f}" height="32" rx="3" fill="#E30613" />',
-        text_el(rd_tx, 141, "RED DOT WINNER 2026", font="Outfit", size=14, weight=700, fill="#FFFFFF", ls=1.1),
+        "  <!-- LEFT 30% LUMINOUS NATIONAL AWARDS COLUMN -->",
+        text_el(76, 114, "02", font="Outfit", size=14, weight=700, fill="#E30613", ls=1.4),
+        text_el(108, 115, "BI-VOLADOR", font="Outfit", size=20, weight=700, fill="#F6F5F0", ls=0.8),
+        text_el(76, 140, "2024 未来设计师 NCDA 全国二等奖 · 主要设计推进 · 建模渲染", font="Noto Sans SC", size=14, weight=400, fill="#7FB5FF"),
+        f'  <image x="{76 - 22}" y="{158 - 22}" width="{bv_hcw}" height="{bv_hch}" href="{data_uri_png(bv_h_png)}" />',
+        f'  <image x="{232 - 20}" y="{332 - 20}" width="{bv_tcw}" height="{bv_tch}" href="{data_uri_png(bv_t_png)}" />',
+        f'  <image x="{410 - 20}" y="{332 - 20}" width="{bv_icw}" height="{bv_ich}" href="{data_uri_png(bv_i_png)}" />',
+        text_el(76, 490, "空中吊轨经水陆过渡槽切换水翼滑行，消除轨船换乘断点", font="Noto Sans SC", size=16, weight=400, fill="#C9CDD6"),
         "",
-        "  <!-- Seamless Procedural 3D Pillow Hero (1920x1080 48spp Cycles -> 860x484) -->",
-        f'  <image x="112" y="176" width="{bn_hw}" height="{bn_hh}" href="{data_uri_png(bn_hero_png)}" />',
+        '  <rect x="76" y="524" width="496" height="1" fill="#232632" />',
         "",
-        "  <!-- 3 Minimal Vector Callout Leader Lines Directly Pointing to Pillow Structure -->",
-        # Callout 1: Top-left -> central head cradle fine mesh
-        '  <polyline points="236,222 508,222 508,348" fill="none" stroke="#18191B" stroke-width="1.2" stroke-opacity="0.72" />',
-        *callout_dot(508, 348, "#18191B"),
-        text_el(96, 226, "头窝细密承托", font="Noto Sans SC", size=14, weight=700, fill="#18191B"),
-        text_el(96, 248, "仰睡贴合 0.5–1 cm", font="Noto Sans SC", size=14, weight=400, fill="#6E6A62"),
+        text_el(76, 570, "03", font="Outfit", size=14, weight=700, fill="#E30613", ls=1.4),
+        text_el(108, 571, "FogLeaf BioHub", font="Outfit", size=20, weight=700, fill="#F6F5F0", ls=0.4),
+        text_el(76, 596, "2024 全国大学生工业设计大赛三等奖 · 建模渲染", font="Noto Sans SC", size=14, weight=400, fill="#7AD4AA"),
+        f'  <image x="{76 - 22}" y="{614 - 22}" width="{fl_hcw}" height="{fl_hch}" href="{data_uri_png(fl_h_png)}" />',
+        f'  <image x="{348 - 22}" y="{732 - 22}" width="{fl_ccw}" height="{fl_cch}" href="{data_uri_png(fl_c_png)}" />',
+        text_el(76, 976, "仿多肉逆蒸腾风力集雾，传感分时控水并回传微气候", font="Noto Sans SC", size=16, weight=400, fill="#C9CDD6"),
         "",
-        # Callout 2: Top-right -> side wing expansive support
-        f'  <polyline points="{x_c_r - 14:.1f},222 718,222 718,334" fill="none" stroke="#18191B" stroke-width="1.2" stroke-opacity="0.72" />',
-        *callout_dot(718, 334, "#18191B"),
-        text_el(x_c_r, 226, "两翼舒展包裹", font="Noto Sans SC", size=14, weight=700, fill="#18191B"),
-        text_el(x_c_r, 248, "侧睡承托 2–3 cm", font="Noto Sans SC", size=14, weight=400, fill="#6E6A62"),
+        "  <!-- RIGHT 60% RED DOT MONUMENTAL HERO & BLEEDING-RIGHT SCULPTURE -->",
+        f'  <rect x="696" y="102" width="{rd_w:.1f}" height="32" rx="3" fill="#E30613" />',
+        text_el(711, 123, "RED DOT WINNER 2026", font="Outfit", size=14, weight=700, fill="#FFFFFF", ls=1.1),
+        text_el(696, 198, "BioNest Pillow", font="Outfit", size=54, weight=700, fill="#F6F5F0", ls=-0.6),
+        text_el(696, 234, "3D 打印仿生婴幼儿枕 · 愉悦家纺产学研项目 · 两人组", font="Noto Sans SC", size=16, weight=400, fill="#A2A6B0"),
         "",
-        # Callout 3: Lower-left -> open breathable keratin 3D lattice
-        '  <polyline points="222,598 332,598 332,494" fill="none" stroke="#E30613" stroke-width="1.2" stroke-opacity="0.84" />',
-        *callout_dot(332, 494, "#E30613"),
-        text_el(96, 602, "角蛋白 3D 晶格", font="Noto Sans SC", size=14, weight=700, fill="#E30613"),
-        text_el(96, 624, "整枕可机洗抑螨", font="Noto Sans SC", size=14, weight=400, fill="#6E6A62"),
+        f'  <image x="{pil_lx}" y="{pil_ly}" width="{pil_lw}" height="{pil_lh}" href="{data_uri_png(pil_png)}" />',
         "",
-        "  <!-- Bottom Real-World Evidence Pair (y=676..956, flush with right column bottom) -->",
-        f'  <image x="{96 - PAD}" y="{676 - PAD}" width="{bn_bw}" height="{bn_bh}" href="{data_uri_png(bn_baby_png)}" />',
-        text_el(96, 988, "真实睡姿场景 · 1 岁以上婴幼儿", font="Noto Sans SC", size=14, weight=400, fill="#6E6A62"),
-        f'  <image x="{554 - PAD}" y="{676 - PAD}" width="{bn_sw}" height="{bn_sh}" href="{data_uri_png(bn_sla_png)}" />',
-        text_el(554, 988, "光固化 SLA 晶格切片实拍验证", font="Noto Sans SC", size=14, weight=400, fill="#6E6A62"),
+        "  <!-- FOREGROUND LASER STRUCTURE CALLOUTS & TACTILE REAL EVIDENCE -->",
+        f'  <polyline points="1220,304 {p_cradle[0]:.1f},304 {p_cradle[0]:.1f},{p_cradle[1]:.1f}" fill="none" stroke="#F6F5F0" stroke-width="1.2" stroke-opacity="0.78" />',
+        *callout_dot(p_cradle[0], p_cradle[1], "#F6F5F0", "#F6F5F0"),
+        text_el(1220, 272, "头窝细密承托", font="Noto Sans SC", size=14, weight=600, fill="#F6F5F0"),
+        text_el(1220, 294, "仰睡贴合 0.5–1 cm", font="Noto Sans SC", size=14, weight=400, fill="#9A9EA8"),
         "",
-        "  <!-- ================= RIGHT 44%: 02 BI-VOLADOR & 03 FogLeaf BioHub ================= -->",
-        "  <!-- 02 BI-VOLADOR -->",
-        text_el(1064, 142, "02", font="Outfit", size=15, weight=700, fill="#E30613", ls=1.2),
-        text_el(1096, 143, "BI-VOLADOR", font="Outfit", size=20, weight=700, fill="#18191B", ls=0.8),
-        text_el(x_bv_sub, 142, "水陆无缝跨岛快线", font="Noto Sans SC", size=15, weight=400, fill="#6E6A62"),
-        text_el(x_bv_award, 142, "2024 未来设计师 NCDA 全国二等奖", font="Noto Sans SC", size=14, weight=600, fill="#1D4D8F"),
-        f'  <image x="{1064 - PAD}" y="{166 - PAD}" width="{bv_hw}" height="{bv_hh}" href="{data_uri_png(bv_hero_png)}" />',
-        f'  <image x="{1608 - PAD}" y="{166 - PAD}" width="{bv_tw}" height="{bv_th}" href="{data_uri_png(bv_tr_png)}" />',
-        f'  <image x="{1608 - PAD}" y="{341 - PAD}" width="{bv_iw}" height="{bv_ih}" href="{data_uri_png(bv_in_png)}" />',
-        text_el(1064, 534, "空中吊轨经水陆过渡槽切换水翼滑行，消除海岛通勤轨船换乘断点", font="Noto Sans SC", size=16, weight=400, fill="#2E2C27"),
-        text_el(x_bv_role, 533, "主要设计推进 · 建模渲染", font="Noto Sans SC", size=14, weight=400, fill="#7D7970"),
+        f'  <polyline points="1584,304 {p_wing[0]:.1f},304 {p_wing[0]:.1f},{p_wing[1]:.1f}" fill="none" stroke="#F6F5F0" stroke-width="1.2" stroke-opacity="0.78" />',
+        *callout_dot(p_wing[0], p_wing[1], "#F6F5F0", "#F6F5F0"),
+        text_el(1584, 272, "两翼舒展包裹", font="Noto Sans SC", size=14, weight=600, fill="#F6F5F0"),
+        text_el(1584, 294, "侧睡承托 2–3 cm", font="Noto Sans SC", size=14, weight=400, fill="#9A9EA8"),
         "",
-        "  <!-- Horizontal Divider -->",
-        '  <rect x="1064" y="564" width="760" height="1" fill="#E3E0D8" />',
+        f'  <polyline points="696,466 {p_lat[0]:.1f},466 {p_lat[0]:.1f},{p_lat[1]:.1f}" fill="none" stroke="#FF3B47" stroke-width="1.4" stroke-opacity="0.95" />',
+        *callout_dot(p_lat[0], p_lat[1], "#FF3B47", "#FF3B47"),
+        text_el(696, 434, "角蛋白 3D 晶格", font="Noto Sans SC", size=14, weight=700, fill="#FF4B56"),
+        text_el(696, 456, "整枕可机洗抑螨", font="Noto Sans SC", size=14, weight=400, fill="#A2A6B0"),
         "",
-        "  <!-- 03 FogLeaf BioHub -->",
-        text_el(1064, 612, "03", font="Outfit", size=15, weight=700, fill="#E30613", ls=1.2),
-        text_el(1096, 613, "FogLeaf BioHub", font="Outfit", size=20, weight=700, fill="#18191B", ls=0.4),
-        text_el(x_fl_sub, 612, "仿生集雾器", font="Noto Sans SC", size=15, weight=400, fill="#6E6A62"),
-        text_el(x_fl_award, 612, "2024 全国大学生工业设计大赛三等奖", font="Noto Sans SC", size=14, weight=600, fill="#2F6B54"),
-        f'  <image x="{1064 - PAD}" y="{644 - PAD}" width="{fl_hw}" height="{fl_hh}" href="{data_uri_png(fl_hero_png)}" />',
-        f'  <image x="{1496 - PAD}" y="{644 - PAD}" width="{fl_cw}" height="{fl_ch}" href="{data_uri_png(fl_cat_png)}" />',
-        text_el(1064, 988, "仿多肉逆蒸腾风力集雾，温湿度传感分时控水并回传城市微气候实况", font="Noto Sans SC", size=16, weight=400, fill="#2E2C27"),
-        text_el(x_fl_role, 987, "建模渲染", font="Noto Sans SC", size=14, weight=400, fill="#7D7970"),
+        f'  <image x="{696 - 26}" y="{804 - 26}" width="{baby_cw}" height="{baby_ch}" href="{data_uri_png(baby_png)}" />',
+        f'  <image x="{sla_lx}" y="{sla_ly}" width="{sla_lw}" height="{sla_lh}" href="{data_uri_png(sla_png)}" />',
+        text_el(696, 1024, "真实睡姿场景 · 1 岁以上婴幼儿", font="Noto Sans SC", size=14, weight=400, fill="#9A9EA8"),
+        text_el(1370, 976, "光固化 SLA 晶格切片实拍", font="Noto Sans SC", size=14, weight=600, fill="#F3F2EE"),
+        text_el(1370, 1000, "实体打样验证透气与回弹", font="Noto Sans SC", size=14, weight=400, fill="#9A9EA8"),
         "</svg>",
         "",
     ]
