@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""生成 P02 · 视觉传达精选（定稿方案 A2 · 中轴纪念碑剧场，1920×1080，100% Figma 安全 SVG）。
+"""生成 P03 · 视觉传达精选（定稿方案 A2 · 中轴纪念碑剧场，1920×1080，100% Figma 安全 SVG）。
 
 空间与视觉体系：
-- 前中后三景 + 严格 6:3:1：曜石黑剧场与 P01 形成连续暗调画廊双联收尾，
+- 前中后三景 + 严格 6:3:1：曜石黑剧场承接 P01/P02 获奖作品页形成三页收尾，
   后景居中压印超大暗钢灰 FUTURE 建筑巨字 + 左右对称退景《DUNE》与《ARRIVAL》垂幕海报
   → 中景正中 60% 聚光主舞台（封面+封底精装双书 + 四通道绿幕/粉页 VFX 4× 超清摊开跨页）
   → 前景左下高反差《GET OUT》电影横幅破框切入
@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets" / "visual_communication"
 OUT_FIGMA = ROOT / "out" / "figma"
-OUT_IMG = ROOT / "out" / "img" / "P02_视觉传达精选"
+OUT_IMG = ROOT / "out" / "img" / "P03_视觉传达精选"
 
 
 def bake_theater_bg(dest: Path) -> Path:
@@ -306,7 +306,7 @@ def build_svg() -> Path:
 
     ws = measure_widths([
         {"key": "hdr_en", "text": "VISUAL COMMUNICATION", "font": "Outfit", "size": 14, "weight": 600, "ls": 2.6},
-        {"key": "hdr_r", "text": "视觉传达精选", "font": "Noto Sans SC", "size": 14, "weight": 600, "ls": 1.2},
+        {"key": "hdr_r", "text": "03 / 03", "font": "Outfit", "size": 14, "weight": 600, "ls": 1.2},
         {"key": "bg_future", "text": "FUTURE", "font": "Barlow Condensed", "size": 360, "weight": 700, "ls": 18},
         {"key": "t_go", "text": "GET OUT · DUNE", "font": "Outfit", "size": 16, "weight": 700, "ls": 1.0},
         {"key": "t_bk", "text": "走向未来的视觉传达设计", "font": "Noto Sans SC", "size": 18, "weight": 700, "ls": 0.4},
@@ -326,11 +326,11 @@ def build_svg() -> Path:
         "  <!-- Background Monumental Centered Display Typography -->",
         text_el(x_bg_future, 470, "FUTURE", font="Barlow Condensed", size=360, weight=700, fill="#161B2A", ls=18),
         "",
-        "  <!-- Unified Architectural Gallery Header (locked pixel-for-pixel with P01) -->",
+        "  <!-- Unified Architectural Gallery Header (locked pixel-for-pixel with P01/P02) -->",
         text_el(76, 52, "04", font="Outfit", size=14, weight=700, fill="#DF9E4F", ls=1.8),
         text_el(112, 52, "VISUAL COMMUNICATION", font="Outfit", size=14, weight=600, fill="#7E8594", ls=2.6),
         text_el(x_hdr_cn, 54, "视觉传达", font="Noto Sans SC", size=18, weight=600, fill="#F3F2EE", ls=1.4),
-        text_el(x_hdr_r, 52, "视觉传达精选", font="Noto Sans SC", size=14, weight=600, fill="#8D94A1", ls=1.2),
+        text_el(x_hdr_r, 52, "03 / 03", font="Outfit", size=14, weight=600, fill="#8D94A1", ls=1.2),
         '  <rect x="76" y="66" width="1768" height="1" fill="#1E2230" />',
         "",
         "  <!-- Recessed Symmetrical Flanking Poster Curtains (Left DUNE & Right ARRIVAL) -->",
@@ -381,7 +381,7 @@ def build_svg() -> Path:
         "",
     ]
 
-    svg_path = OUT_FIGMA / "P02_视觉传达精选.svg"
+    svg_path = OUT_FIGMA / "P03_视觉传达精选.svg"
     svg_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"已生成：{svg_path} ({svg_path.stat().st_size / (1024 * 1024):.2f} MB)")
     return svg_path

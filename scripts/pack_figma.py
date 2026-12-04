@@ -31,6 +31,8 @@ def main() -> int:
         return 0
 
     OUT_ZIP_DIR.mkdir(parents=True, exist_ok=True)
+    for old_zip in OUT_ZIP_DIR.glob("all-other-projects-figma-SVG*.zip"):
+        old_zip.unlink()
 
     batches: list[list[Path]] = []
     cur: list[Path] = []
