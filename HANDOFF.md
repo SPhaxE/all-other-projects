@@ -6,7 +6,7 @@
 ## 当前交接点：三页终稿已生成并评审通过，待作者首导 Figma 1× PNG 像素验收
 
 - **已交付终稿（`out/figma/`，均通过 `svg_lint.py` 0 错 0 警 0 提示）**：
-  - `out/figma/P01_红点奖_BioNest.svg`（6.02 MB，脚本 `scripts/gen_awards_final.py`）
+  - `out/figma/P01_红点奖_BioNest.svg`（6.05 MB，脚本 `scripts/gen_awards_final.py`）
   - `out/figma/P02_国奖双项目.svg`（5.14 MB，脚本 `scripts/gen_awards_final.py`）
   - `out/figma/P03_视觉传达精选.svg`（6.59 MB，脚本 `scripts/gen_p02_visuals.py`）
 - **复现与重打包命令**：

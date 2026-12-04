@@ -17,6 +17,7 @@
   2. **羽毛源角蛋白生物基材料 + 一体化 3D 打印**：采用亲肤生物基角蛋白复合材质，已完成光固化（SLA）结构切片实体打样验证弹性与透气性。
   3. **高透气与整枕可水洗/机洗**：镂空晶格让空气与水流直接穿透，可整枕水洗/机洗除渍抑螨，并支持搭配枕套使用。
 - **本轮终版上版素材**：
+  - 官方红点螺旋球标（源自 Red Dot 官方 Illustrator 指南，1:1 透明 PNG）：`assets/bionest_pillow/logo_reddot_sphere.png`
   - 透明底 3D 棚拍主图：`assets/bionest_pillow/hero_pillow_dark_rgba.png`
   - 手持光固化 SLA 晶格样片实拍（零 AI 重绘）：`assets/bionest_pillow/sla_prototype_hand.png`
   - 整枕穿透水洗实景：`assets/bionest_pillow/scene_wash.png`

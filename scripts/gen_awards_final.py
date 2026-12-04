@@ -208,7 +208,7 @@ WALL_HEX = "#F3F1EC"
 BAND_Y = 712
 BAND_HEX = "#15171C"
 INK, INK2, INK3 = "#17191E", "#4E535C", "#8A8F98"
-RED = "#E2231A"
+RED = "#E30613"
 
 
 def bake_pillow() -> tuple[str, float, float, float, float, dict[str, tuple[float, float]]]:
@@ -300,8 +300,18 @@ def callout(tx: float, ty: float, label_y: float, num: str, label: str, color: s
     ]
 
 
+def bake_reddot_mark(size: int = 48) -> tuple[str, float, float]:
+    """烘焙官方红点螺旋球标（等比 1:1 零拉伸，3× 超清透明 PNG 存档）。"""
+    src = Image.open(ASSETS / "bionest_pillow/logo_reddot_sphere.png").convert("RGBA")
+    pw = int(round(size * 3 * src.width / src.height))
+    ph = size * 3
+    im = src.resize((pw, ph), Image.Resampling.LANCZOS)
+    return save_png(im, P01, "logo_reddot_sphere"), size * src.width / src.height, float(size)
+
+
 def build_p01() -> str:
     pil_uri, px, py, pw, ph, pts = bake_pillow()
+    rd_uri, rd_w, rd_h = bake_reddot_mark(48)
     tiles_y, tiles_h = 778, 208
     gap = 24
     col_w = (MR - ML - 3 * gap) // 4  # 424px 等宽四栏建筑网格
@@ -313,43 +323,42 @@ def build_p01() -> str:
     t_baby = photo_tile(ASSETS / "bionest_pillow/baby_sleeping_real.png", ws_[3], tiles_h, P01, "proof_baby", y_bias=0.30)
 
     title = "BioNest Pillow"
-    award = "RED DOT AWARD 2026"
-    award_w = tw(award, "Outfit", 15, 700, 2.4)
 
     body: list[str] = [
         rect(0, BAND_Y, W, H - BAND_Y, BAND_HEX),
         image(pil_uri, px, py, pw, ph),
     ]
-    # 两处承托数据标注（同一对齐基准与朝向）
+    # 两处承托数据标注（与左侧红点标共锁 y=112..160 水平基准带）
     hx, hy = pts["head"]
     wx, wy = pts["wing"]
     body += callout(hx, hy, 152, "0.5–1 cm", "仰睡 · 头窝贴合高度", RED)
     body += callout(wx, wy, 152, "2–3 cm", "侧睡 · 两翼承托高度", RED)
 
-    # 左栏：奖项 / 标题 / 三条要点
+    # 左栏：官方红点螺旋球标 + 奖项字标 / 主标题 / 三条要点
+    rd_tx = ML + rd_w + 16
     body += [
-        circle(ML + 7, 144, 7, RED),
-        T(ML + 24, 150, award, 15, INK, 700, "Outfit", 2.4),
-        T(ML + 24 + award_w + 14, 150, "Winner", 15, RED, 600, "Outfit", 1.0),
-        T(ML - 4, 250, title, 86, INK, 600, "Outfit", -2.2),
-        T(ML, 302, "3D 打印仿生婴幼儿枕", 26, INK, 500, ls=0.6),
-        T(ML, 338, "两人团队 · 愉悦家纺产学研项目", 16, INK3, 400, ls=0.4),
+        image(rd_uri, ML, 112, rd_w, rd_h),
+        T(rd_tx, 134, "RED DOT AWARD", 15, INK, 700, "Outfit", 2.4),
+        T(rd_tx, 158, "Winner 2026", 16, RED, 600, "Outfit", 0.8),
+        T(ML - 4, 258, title, 86, INK, 600, "Outfit", -2.2),
+        T(ML, 308, "3D 打印仿生婴幼儿枕", 26, INK, 500, ls=0.6),
+        T(ML, 342, "两人团队 · 愉悦家纺产学研项目", 16, INK3, 400, ls=0.4),
     ]
     points = [
         ("01", "偏软易塌，内芯不能水洗", "1 岁以上婴幼儿枕承托不足易惊醒，汗渍、奶渍与螨虫难清理"),
         ("02", "寿带鸟巢仿生四瓣晶格", "借鉴寿带鸟用羽毛与地衣交织筑巢的结构，仰睡侧睡都能承托"),
         ("03", "角蛋白一体 3D 打印，可整枕水洗", "羽毛源角蛋白生物基材料，已完成 SLA 光固化切片打样"),
     ]
-    y0 = 392
-    row_h = 98
+    y0 = 396
+    row_h = 96
     col_r = 676
     for i, (n, t1, t2) in enumerate(points):
         yb = y0 + i * row_h
         body += [
             rect(ML, yb, col_r - ML, 1, INK, 0.14),
-            T(ML, yb + 40, n, 15, RED, 700, "Outfit", 1.0),
-            T(ML + 40, yb + 41, t1, 19, INK, 700, ls=0.3),
-            T(ML + 40, yb + 72, t2, 16, INK2, 400, ls=0.2),
+            T(ML, yb + 39, n, 15, RED, 700, "Outfit", 1.0),
+            T(ML + 40, yb + 40, t1, 19, INK, 700, ls=0.3),
+            T(ML + 40, yb + 71, t2, 16, INK2, 400, ls=0.2),
         ]
 
     # 台面：原型与使用实证（等宽四栏）
