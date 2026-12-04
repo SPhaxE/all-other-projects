@@ -22,8 +22,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets" / "visual_communication"
-OUT_FIGMA = ROOT / "out" / "figma"
-OUT_IMG = ROOT / "out" / "img" / "P02_视觉传达精选"
+OUT_FIGMA = ROOT / "out" / "variants"
+OUT_IMG = ROOT / "out" / "img" / "V01_视觉传达精选"
 
 
 def bake_theater_bg(dest: Path) -> Path:
@@ -381,7 +381,7 @@ def build_svg() -> Path:
         "",
     ]
 
-    svg_path = OUT_FIGMA / "P02_视觉传达精选.svg"
+    svg_path = OUT_FIGMA / "V01_视觉传达精选.svg"
     svg_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"已生成：{svg_path} ({svg_path.stat().st_size / (1024 * 1024):.2f} MB)")
     return svg_path
