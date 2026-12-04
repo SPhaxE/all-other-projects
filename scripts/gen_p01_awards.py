@@ -21,8 +21,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-OUT_FIGMA = ROOT / "out" / "archive"
-OUT_IMG = ROOT / "out" / "img" / "P01_获奖产品精选_archive"
+OUT_FIGMA = ROOT / "out" / "figma"
+OUT_IMG = ROOT / "out" / "img" / "P01_获奖产品精选"
 
 
 def bake_obsidian_bg(dest: Path) -> Path:
